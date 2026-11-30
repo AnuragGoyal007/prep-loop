@@ -8,7 +8,7 @@ const Question = require('./models/Question');
 const Slot = require('./models/Slot');
 const Booking = require('./models/Booking');
 const SheetTopic = require('./models/SheetTopic');
-const CS_SHEETS_DATA = require('../frontend/cs_sheets_data');
+const CS_SHEETS_DATA = require('./data/cs_sheets_data');
 
 dotenv.config({ path: path.join(__dirname, '.env') });
 dotenv.config();

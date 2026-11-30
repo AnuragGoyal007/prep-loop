@@ -16,7 +16,7 @@ try {
 }
 
 // Load Core CS topics directly from frontend data module
-const CS_SHEETS_DATA = require('../frontend/cs_sheets_data');
+const CS_SHEETS_DATA = require('./data/cs_sheets_data');
 
 const seedDB = async () => {
   try {
