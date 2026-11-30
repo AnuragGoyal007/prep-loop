@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const path = require('path');
+const fs = require('fs');
 const connectMongoDB = require('./config/db');
 
 // Load environment variables (supports running from root or backend directory)
@@ -31,12 +32,14 @@ app.use('/api/questions', require('./routes/questionRoutes'));
 app.use('/api/scheduler', require('./routes/schedulerRoutes'));
 app.use('/api/sheets', require('./routes/sheetRoutes'));
 
-// Serve Static Frontend files (Allows opening http://localhost:5000 directly!)
-app.use(express.static(path.join(__dirname, '../frontend')));
+// Serve Static Frontend files (Serves dist/ if compiled, else frontend/)
+const frontendDist = path.join(__dirname, '../frontend/dist');
+const frontendDir = fs.existsSync(frontendDist) ? frontendDist : path.join(__dirname, '../frontend');
+app.use(express.static(frontendDir));
 
-// Fallback: serve frontend index.html for any other web route
+// Fallback: serve frontend index.html for any SPA route
 app.use((req, res) => {
-  res.sendFile(path.join(__dirname, '../frontend/index.html'));
+  res.sendFile(path.join(frontendDir, 'index.html'));
 });
 
 const PORT = process.env.PORT || 5000;
