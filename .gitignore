@@ -16,3 +16,12 @@ Thumbs.db
 
 # Project notes
 BUILD_PROJECT.md
+
+# Frontend & Vite Dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+frontend_vanilla_backup/node_modules/
+# Environment files
+frontend/.env.local
+frontend/.env.*.local
