@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { today, addDays } from '../../utils/sm2';
 import { DAYS } from '../../utils/scheduler';
@@ -63,7 +64,10 @@ export default function ProfileHorizonCard() {
     <div className="profile-container">
       <div className="profile-top">
         <div className="profile-identity-col">
-          <div
+          <motion.div
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
             className="profile-avatar profile-avatar-large"
             style={{
               backgroundImage: currentUser?.avatar ? `url(${currentUser.avatar})` : 'none',
@@ -75,18 +79,20 @@ export default function ProfileHorizonCard() {
             title="Click to edit profile"
           >
             {!currentUser?.avatar && userInitial}
-          </div>
+          </motion.div>
           <div className="profile-titles">
             <div className="profile-name-row">
-              <h3>{currentUser?.name || 'Fellow Engineer'}</h3>
-              <button
+              <h3 id="profile-title">{currentUser?.name || 'Fellow Engineer'}</h3>
+              <motion.button
                 type="button"
                 className="edit-profile-btn"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={() => setProfileModalOpen(true)}
                 title="Edit profile information"
               >
                 ✎ Edit profile
-              </button>
+              </motion.button>
             </div>
             <p className="profile-role">
               {[currentUser?.university, currentUser?.course, currentUser?.year].filter(Boolean).join(' • ') || 'Computer Science • Interview Prep'}
@@ -95,18 +101,30 @@ export default function ProfileHorizonCard() {
         </div>
 
         <div className="profile-metrics-group">
-          <div className="profile-stat-box">
+          <motion.div
+            className="profile-stat-box"
+            whileHover={{ y: -2 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+          >
             <span className="profile-stat-value">{questionsList.length}</span>
             <span className="profile-stat-label">Logged</span>
-          </div>
-          <div className="profile-stat-box">
+          </motion.div>
+          <motion.div
+            className="profile-stat-box"
+            whileHover={{ y: -2 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+          >
             <span className="profile-stat-value">{totalTimeMinutes}m</span>
             <span className="profile-stat-label">Time Spent</span>
-          </div>
-          <div className="profile-stat-box">
+          </motion.div>
+          <motion.div
+            className="profile-stat-box"
+            whileHover={{ y: -2 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+          >
             <span className="profile-stat-value">{avgEase}</span>
             <span className="profile-stat-label">Avg Ease</span>
-          </div>
+          </motion.div>
         </div>
       </div>
 
@@ -121,14 +139,16 @@ export default function ProfileHorizonCard() {
               {dueTodayCount} {dueTodayCount === 1 ? 'question' : 'questions'} due today
             </span>
             {dueTodayCount > 0 && (
-              <button
+              <motion.button
                 type="button"
                 className="button slate-button"
                 style={{ padding: '6px 14px', fontSize: '13px' }}
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={() => switchTab('questions')}
               >
                 Review Now &rarr;
-              </button>
+              </motion.button>
             )}
           </div>
         </div>
@@ -137,14 +157,22 @@ export default function ProfileHorizonCard() {
           {horizon.daysData.map((d, index) => {
             const heightPct = Math.max(12, Math.round((d.count / horizon.maxCount) * 100));
             return (
-              <div key={index} className={`horizon-bar-col ${d.isToday ? 'is-today' : ''}`}>
+              <div key={d.dateStr || index} className={`horizon-bar-col ${d.isToday ? 'is-today' : ''}`}>
                 <span className="bar-count-label">{d.count > 0 ? d.count : ''}</span>
                 <div className="horizon-bar-track">
-                  <div
+                  <motion.div
                     className={`horizon-bar-fill ${d.isToday ? 'fill-today' : ''}`}
-                    style={{ height: `${heightPct}%` }}
+                    initial={{ scaleY: 0 }}
+                    animate={{ scaleY: 1 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 260,
+                      damping: 24,
+                      delay: index * 0.04
+                    }}
+                    style={{ height: `${heightPct}%`, transformOrigin: 'bottom' }}
                     title={`${d.dayName} (${d.dateStr}): ${d.count} questions`}
-                  ></div>
+                  />
                 </div>
                 <span className="bar-day-label">{d.dayName}</span>
               </div>

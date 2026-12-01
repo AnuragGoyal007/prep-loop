@@ -1,4 +1,18 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useApp } from '../context/AppContext';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const HeroScene3D = lazy(() => import('./Three/HeroScene3D'));
+
+const HERO_TELEMETRY_NODES = [
+  { id: 'dsa', label: 'DSA Sheets', meta: 'Striver & Patterns' },
+  { id: 'sm2', label: 'SM-2 Loop', meta: 'Adaptive Intervals' },
+  { id: 'csCore', label: 'CS Core', meta: 'OS · DBMS · CN' },
+  { id: 'mocks', label: 'Peer Mocks', meta: '7-Day Grid' }
+];
 
 export default function LandingPage() {
   const {
@@ -11,8 +25,174 @@ export default function LandingPage() {
     switchTab
   } = useApp();
 
+  const landingRef = useRef(null);
+  const [activeSkillNode, setActiveSkillNode] = useState(null);
+
+  useEffect(() => {
+    const mm = gsap.matchMedia();
+
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+
+        heroTl
+          .from('.hero-badge', {
+            y: 16,
+            opacity: 0,
+            duration: 0.45,
+            clearProps: 'transform,opacity'
+          })
+          .from(
+            '.hero-title',
+            {
+              y: 24,
+              opacity: 0,
+              duration: 0.55,
+              clearProps: 'transform,opacity'
+            },
+            '-=0.28'
+          )
+          .from(
+            '.hero-subtitle',
+            {
+              y: 18,
+              opacity: 0,
+              duration: 0.5,
+              clearProps: 'transform,opacity'
+            },
+            '-=0.35'
+          )
+          .from(
+            '.hero-cta-group',
+            {
+              y: 14,
+              opacity: 0,
+              duration: 0.45,
+              clearProps: 'transform,opacity'
+            },
+            '-=0.32'
+          )
+          .from(
+            '.hero-metrics-pills .metric-pill',
+            {
+              y: 16,
+              opacity: 0,
+              duration: 0.45,
+              stagger: 0.06,
+              clearProps: 'transform,opacity'
+            },
+            '-=0.28'
+          )
+          .from(
+            '.hero-showcase-wrapper',
+            {
+              y: 26,
+              opacity: 0,
+              duration: 0.65,
+              clearProps: 'transform,opacity'
+            },
+            0.12
+          );
+
+        gsap.to('.hero-ambient-glow', {
+          y: 70,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.landing-hero-band',
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.6
+          }
+        });
+
+        gsap.to('.hero-showcase-wrapper', {
+          y: -24,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: '.landing-hero-band',
+            start: 'top top',
+            end: 'bottom top',
+            scrub: 0.8
+          }
+        });
+
+        gsap.from('.features-header', {
+          y: 26,
+          opacity: 0,
+          duration: 0.6,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '#features',
+            start: 'top 82%',
+            once: true
+          }
+        });
+
+        gsap.from('.feature-card', {
+          y: 34,
+          opacity: 0,
+          scale: 0.97,
+          duration: 0.6,
+          stagger: 0.1,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.features-grid',
+            start: 'top 82%',
+            once: true
+          }
+        });
+
+        gsap.from('.workflow-header', {
+          y: 26,
+          opacity: 0,
+          duration: 0.6,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '#how-it-works',
+            start: 'top 82%',
+            once: true
+          }
+        });
+
+        gsap.from('.workflow-steps > *', {
+          y: 28,
+          opacity: 0,
+          duration: 0.55,
+          stagger: 0.1,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.workflow-steps',
+            start: 'top 82%',
+            once: true
+          }
+        });
+
+        gsap.from('.landing-cta-banner', {
+          y: 24,
+          opacity: 0,
+          duration: 0.6,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity',
+          scrollTrigger: {
+            trigger: '.landing-cta-banner',
+            start: 'top 86%',
+            once: true
+          }
+        });
+      }, landingRef);
+
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
+  }, []);
+
   return (
-    <div id="landing-screen" className="landing-screen">
+    <div id="landing-screen" className="landing-screen" ref={landingRef}>
       {/* Landing Navigation */}
       <header className="landing-nav">
         <div className="landing-nav-inner">
@@ -90,122 +270,109 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section */}
-      <section className="landing-hero">
-        <div className="landing-hero-content">
-          <div className="hero-badge">
-            <span className="hero-badge-dot"></span>
-            <span>Intelligent Interview Preparation</span>
-          </div>
-          <h1 className="hero-title">
-            Break the forgetting loop.<br />
-            <span className="hero-highlight">Master DSA & Peer Mocks.</span>
-          </h1>
-          <p className="hero-subtitle">
-            An engineering-grade interview workspace combining the <strong>SM-2 Spaced Repetition algorithm</strong>, conflict-free <strong>peer mock scheduling</strong>, and live <strong>LeetCode & GeeksforGeeks</strong> progress tracking.
-          </p>
+      {/* Hero Section with Interactive 3D Prep Loop Showcase */}
+      <div className="landing-hero-band">
+        <div className="hero-ambient-glow" aria-hidden="true" />
+        <section className="landing-hero">
+          <div className="landing-hero-content">
+            <div className="hero-badge">
+              <span className="hero-badge-dot"></span>
+              <span>Intelligent Interview Preparation</span>
+            </div>
+            <h1 className="hero-title">
+              Break the forgetting loop.<br />
+              <span className="hero-highlight">Master DSA & Peer Mocks.</span>
+            </h1>
+            <p className="hero-subtitle">
+              An engineering-grade interview workspace combining the <strong>SM-2 Spaced Repetition algorithm</strong>, conflict-free <strong>peer mock scheduling</strong>, and live <strong>LeetCode & GeeksforGeeks</strong> progress tracking.
+            </p>
 
-          <div className="hero-cta-group">
-            {currentUser ? (
-              <button
-                type="button"
-                className="button hero-cta-btn hero-primary"
-                onClick={() => {
-                  setScreen('app');
-                  switchTab('dashboard');
-                }}
-              >
-                Go to Workspace &rarr;
-              </button>
-            ) : (
-              <>
+            <div className="hero-cta-group">
+              {currentUser ? (
                 <button
                   type="button"
                   className="button hero-cta-btn hero-primary"
-                  onClick={() => openAuth('signup')}
+                  onClick={() => {
+                    setScreen('app');
+                    switchTab('dashboard');
+                  }}
                 >
-                  Get Started Free &rarr;
+                  Go to Workspace &rarr;
                 </button>
-                <button
-                  type="button"
-                  className="button hero-cta-btn hero-secondary"
-                  onClick={() => openAuth('login')}
-                >
-                  Sign In to Account
-                </button>
-              </>
-            )}
-          </div>
-
-          <div className="hero-metrics-pills">
-            <div className="metric-pill"><span className="pill-icon">🧠</span> <strong>SM-2 Algorithm</strong> <span>Adaptive Intervals</span></div>
-            <div className="metric-pill"><span className="pill-icon">🤝</span> <strong>Peer Mocks</strong> <span>Conflict-Free Grid</span></div>
-            <div className="metric-pill"><span className="pill-icon">⚡</span> <strong>Live Sync</strong> <span>LeetCode & GFG</span></div>
-            <div className="metric-pill"><span className="pill-icon">🔒</span> <strong>Local-First</strong> <span>0ms Fast & Private</span></div>
-          </div>
-        </div>
-
-        {/* Interactive Hero Showcase Card */}
-        <div className="hero-showcase-wrapper">
-          <div className="showcase-card">
-            <div className="showcase-header">
-              <div className="showcase-dots">
-                <span className="dot red"></span>
-                <span className="dot yellow"></span>
-                <span className="dot green"></span>
-              </div>
-              <div className="showcase-title-bar">preploop.app/dashboard • Live Workspace</div>
-              <span className="showcase-status-badge">● Active Session</span>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="button hero-cta-btn hero-primary"
+                    onClick={() => openAuth('signup')}
+                  >
+                    Get Started Free &rarr;
+                  </button>
+                  <button
+                    type="button"
+                    className="button hero-cta-btn hero-secondary"
+                    onClick={() => openAuth('login')}
+                  >
+                    Sign In to Account
+                  </button>
+                </>
+              )}
             </div>
-            <div className="showcase-grid">
-              {/* Left Mini Widget: Spaced Repetition Horizon */}
-              <div className="showcase-widget">
-                <div className="widget-head">
-                  <div>
-                    <span className="eyebrow">SM-2 Algorithm</span>
-                    <h4>7-Day Review Horizon</h4>
-                  </div>
-                  <span className="widget-pill">12 Due Today</span>
+
+            <div className="hero-metrics-pills">
+              <div className="metric-pill"><span className="pill-icon">🧠</span> <strong>SM-2 Algorithm</strong> <span>Adaptive Intervals</span></div>
+              <div className="metric-pill"><span className="pill-icon">🤝</span> <strong>Peer Mocks</strong> <span>Conflict-Free Grid</span></div>
+              <div className="metric-pill"><span className="pill-icon">⚡</span> <strong>Live Sync</strong> <span>LeetCode & GFG</span></div>
+              <div className="metric-pill"><span className="pill-icon">🔒</span> <strong>Local-First</strong> <span>0ms Fast & Private</span></div>
+            </div>
+          </div>
+
+          {/* Interactive 3D Hero Showcase Card */}
+          <div className="hero-showcase-wrapper">
+            <div className="showcase-card">
+              <div className="showcase-header">
+                <div className="showcase-dots">
+                  <span className="dot red"></span>
+                  <span className="dot yellow"></span>
+                  <span className="dot green"></span>
                 </div>
-                <div className="mock-bars">
-                  <div className="mock-bar-col"><div className="mock-bar b1" style={{ height: '42%' }}></div><span>Mon</span></div>
-                  <div className="mock-bar-col is-today"><div className="mock-bar b2" style={{ height: '85%' }}></div><span>Tue</span></div>
-                  <div className="mock-bar-col"><div className="mock-bar b3" style={{ height: '60%' }}></div><span>Wed</span></div>
-                  <div className="mock-bar-col"><div className="mock-bar b4" style={{ height: '30%' }}></div><span>Thu</span></div>
-                  <div className="mock-bar-col"><div className="mock-bar b5" style={{ height: '70%' }}></div><span>Fri</span></div>
-                  <div className="mock-bar-col"><div className="mock-bar b6" style={{ height: '50%' }}></div><span>Sat</span></div>
-                  <div className="mock-bar-col"><div className="mock-bar b7" style={{ height: '20%' }}></div><span>Sun</span></div>
-                </div>
+                <div className="showcase-title-bar">preploop.app/prep-loop • Interactive 3D</div>
+                <span className="showcase-status-badge">
+                  {activeSkillNode ? `● ${activeSkillNode.label}` : '● Live 3D Loop'}
+                </span>
               </div>
 
-              {/* Right Mini Widget: Platform Cards */}
-              <div className="showcase-widget">
-                <div className="widget-head">
-                  <div>
-                    <span className="eyebrow">Real-Time Sync</span>
-                    <h4>Coding Platforms</h4>
+              <div className="hero-3d-stage">
+                <Suspense
+                  fallback={
+                    <div className="hero-3d-skeleton">Loading 3D Prep Loop...</div>
+                  }
+                >
+                  <HeroScene3D onSkillSelect={setActiveSkillNode} />
+                </Suspense>
+              </div>
+
+              <div className="showcase-telemetry-strip">
+                {HERO_TELEMETRY_NODES.map((item) => (
+                  <div
+                    key={item.id}
+                    className={`telemetry-chip ${
+                      activeSkillNode?.id === item.id ? 'is-highlighted' : ''
+                    }`}
+                  >
+                    <span className="telemetry-chip-label">{item.label}</span>
+                    <span className="telemetry-chip-meta">{item.meta}</span>
                   </div>
-                  <span className="widget-pill slate">Live REST API</span>
-                </div>
-                <div className="mock-platform-row">
-                  <div className="mock-platform-item">
-                    <div className="platform-logo leet">LC</div>
-                    <div className="platform-meta"><strong>348 Solved</strong><span>Top 8.4% • Easy/Med/Hard</span></div>
-                  </div>
-                  <div className="mock-platform-item">
-                    <div className="platform-logo gfg">GFG</div>
-                    <div className="platform-meta"><strong>52-Week Heatmap</strong><span>14 Day Streak • Real Stats</span></div>
-                  </div>
-                </div>
+                ))}
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Key Features Section */}
       <section id="features" className="landing-section">
-        <div className="section-header-center">
+        <div className="section-header-center features-header">
           <p className="eyebrow">Core Capabilities</p>
           <h2>Engineered for High-Stakes Technical Interviews</h2>
           <p className="section-lead">Everything you need to systematically retain algorithmic patterns and practice with engineering peers.</p>
@@ -244,7 +411,7 @@ export default function LandingPage() {
 
       {/* How It Works Section */}
       <section id="how-it-works" className="landing-section alt-bg">
-        <div className="section-header-center">
+        <div className="section-header-center workflow-header">
           <p className="eyebrow">Workflow</p>
           <h2>How Prep Loop Powers Your Prep</h2>
           <p className="section-lead">A seamless loop from learning to practice to retention.</p>
