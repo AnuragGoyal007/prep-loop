@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, useTransition } from 'react';
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { auth, questions, scheduler, isBackendOnline, getToken } from '../utils/api';
 import { useToast } from './ToastContext';
 import { normalizeTime } from '../utils/scheduler';
@@ -15,7 +15,6 @@ export function AppProvider({ children }) {
   // Screen and Tab state
   const [screen, setScreen] = useState('landing'); // 'landing' | 'app'
   const [activeTab, setActiveTab] = useState('dashboard'); // 'dashboard' | 'questions' | 'cs-core' | 'schedule'
-  const [, startTransition] = useTransition();
 
   // User & Auth State
   const [currentUser, setCurrentUser] = useState(null);
@@ -188,9 +187,11 @@ export function AppProvider({ children }) {
         } else {
           auth.logout();
           setCurrentUser(null);
+          setScreen('landing');
         }
       }).catch(() => {
         setCurrentUser(null);
+        setScreen('landing');
       }).finally(() => {
         setAuthLoading(false);
       });
@@ -201,6 +202,34 @@ export function AppProvider({ children }) {
     return () => clearInterval(healthInterval);
   }, [checkHealth, loadScheduler, loadQuestions]);
 
+  // Complete session state without full-page reload
+  const completeAuthSession = useCallback(async (u, fallbackData = {}, message) => {
+    const userObj = {
+      id: u._id,
+      name: u.name || fallbackData.name || '',
+      email: u.email || fallbackData.email || '',
+      university: u.university || fallbackData.university || '',
+      course: u.course || fallbackData.course || '',
+      year: u.year || fallbackData.year || '',
+      leetcode: u.leetcode || fallbackData.leetcode || '',
+      gfg: u.gfg || fallbackData.gfg || '',
+      github: u.github || fallbackData.github || '',
+      isGoogle: u.isGoogle || Boolean(fallbackData.isGoogle),
+      avatar: u.avatar || fallbackData.avatar || ''
+    };
+
+    setCurrentUser(userObj);
+    setGooglePendingAuth(null);
+    setActiveTab('dashboard');
+    setAuthModalOpen(false);
+    setGoogleModalOpen(false);
+    setScreen('app');
+    showToast(message || `Welcome back, ${userObj.name || 'there'}!`);
+
+    await Promise.all([loadQuestions(), loadScheduler()]);
+    return true;
+  }, [loadQuestions, loadScheduler, showToast]);
+
   // Auth actions
   const login = useCallback(async (email, password) => {
     showToast('Signing in to MongoDB Atlas...');
@@ -210,29 +239,8 @@ export function AppProvider({ children }) {
       return false;
     }
 
-    const u = res.data;
-    const userObj = {
-      id: u._id,
-      name: u.name,
-      email: u.email,
-      university: u.university || '',
-      course: u.course || '',
-      year: u.year || '',
-      leetcode: u.leetcode || '',
-      gfg: u.gfg || '',
-      github: u.github || '',
-      isGoogle: u.isGoogle || false,
-      avatar: u.avatar || ''
-    };
-
-    setCurrentUser(userObj);
-    setScreen('app');
-    setAuthModalOpen(false);
-    showToast(`Welcome back, ${u.name || 'there'}!`);
-
-    await Promise.all([loadQuestions(), loadScheduler()]);
-    return true;
-  }, [loadQuestions, loadScheduler, showToast]);
+    return await completeAuthSession(res.data, {}, `Welcome back, ${res.data.name || 'there'}!`);
+  }, [completeAuthSession, showToast]);
 
   const register = useCallback(async (userData) => {
     showToast('Creating account in MongoDB Atlas...');
@@ -242,30 +250,12 @@ export function AppProvider({ children }) {
       return false;
     }
 
-    const u = res.data;
-    const userObj = {
-      id: u._id,
-      name: u.name,
-      email: u.email,
-      university: u.university || userData.university || '',
-      course: u.course || userData.course || '',
-      year: u.year || userData.year || '',
-      leetcode: u.leetcode || userData.leetcode || '',
-      gfg: u.gfg || userData.gfg || '',
-      github: u.github || userData.github || '',
-      isGoogle: u.isGoogle || Boolean(userData.isGoogle),
-      avatar: u.avatar || userData.avatar || ''
-    };
-
-    setCurrentUser(userObj);
-    setGooglePendingAuth(null);
-    setScreen('app');
-    setAuthModalOpen(false);
-    showToast(`Account created for ${userObj.name}! Welcome to Prep Loop.`);
-
-    await Promise.all([loadQuestions(), loadScheduler()]);
-    return true;
-  }, [loadQuestions, loadScheduler, showToast]);
+    return await completeAuthSession(
+      res.data,
+      userData,
+      `Account created for ${res.data.name || userData.name}! Welcome to Prep Loop.`
+    );
+  }, [completeAuthSession, showToast]);
 
   const logout = useCallback(() => {
     auth.logout();
@@ -296,9 +286,7 @@ export function AppProvider({ children }) {
 
   // Tab navigation
   const switchTab = useCallback((tabName) => {
-    startTransition(() => {
-      setActiveTab(tabName);
-    });
+    setActiveTab(tabName);
     if (tabName === 'schedule') {
       loadScheduler();
     }
@@ -418,6 +406,7 @@ export function AppProvider({ children }) {
     linkTopicToSm2,
     login,
     register,
+    completeAuthSession,
     logout,
     updateProfile,
     authModalOpen,

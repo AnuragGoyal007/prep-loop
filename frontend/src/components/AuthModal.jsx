@@ -11,6 +11,7 @@ export default function AuthModal() {
     setAuthMode,
     login,
     register,
+    completeAuthSession,
     googlePendingAuth,
     setGooglePendingAuth,
     openGoogleModal,
@@ -128,7 +129,7 @@ export default function AuthModal() {
 
       // Existing verified user
       if (apiRes.success && apiRes.data && !apiRes.data.isNew && apiRes.data._id && apiRes.data.university) {
-        window.location.reload(); // Restores session smoothly
+        await completeAuthSession(apiRes.data, {}, `Welcome back, ${apiRes.data.name || 'there'}!`);
         return;
       }
 

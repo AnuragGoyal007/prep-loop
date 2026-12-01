@@ -4,7 +4,7 @@ import { useToast } from '../context/ToastContext';
 import { auth } from '../utils/api';
 
 export default function GoogleAuthModal() {
-  const { googleModalOpen, closeGoogleModal, googleModalMsg, setGooglePendingAuth, setAuthMode, setAuthModalOpen } = useApp();
+  const { googleModalOpen, closeGoogleModal, googleModalMsg, setGooglePendingAuth, setAuthMode, setAuthModalOpen, completeAuthSession } = useApp();
   const { showToast } = useToast();
   const [clientIdInput, setClientIdInput] = useState('');
 
@@ -34,7 +34,7 @@ export default function GoogleAuthModal() {
       });
 
       if (apiRes.success && apiRes.data && !apiRes.data.isNew && apiRes.data._id) {
-        window.location.reload();
+        await completeAuthSession(apiRes.data, {}, `Welcome back, ${apiRes.data.name || 'there'}!`);
         return;
       }
 
