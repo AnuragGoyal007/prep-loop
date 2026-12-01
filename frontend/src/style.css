@@ -652,3 +652,231 @@ body.theme-dark .backend-status-badge.offline {
   cursor: not-allowed;
   transform: none;
 }
+
+/* Profile & 7-Day Review Horizon Card */
+.profile-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.profile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.profile-identity-col {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.profile-titles {
+  min-width: 0;
+}
+
+.profile-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.profile-name-row h3 {
+  margin: 0;
+  font: 600 24px/1.1 "Fraunces", serif;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+
+.edit-profile-btn {
+  padding: 5px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--ink-soft);
+  font: 600 12px "IBM Plex Sans", sans-serif;
+  transition: all 0.15s ease;
+}
+
+.edit-profile-btn:hover {
+  border-color: var(--teal);
+  color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.profile-role {
+  margin: 5px 0 0;
+  color: var(--ink-soft);
+  font: 500 12.5px "IBM Plex Mono", monospace;
+}
+
+.profile-metrics-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+.profile-stat-box {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.profile-stat-value {
+  font: 700 20px/1.1 "IBM Plex Mono", monospace;
+  color: var(--ink);
+}
+
+.profile-stat-label {
+  margin-top: 3px;
+  font: 500 10.5px "IBM Plex Mono", monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+}
+
+.profile-bottom-horizon {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.horizon-heading-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.horizon-heading-row h4 {
+  margin: 2px 0 0;
+  font: 600 18px/1.15 "Fraunces", serif;
+  letter-spacing: -0.35px;
+  color: var(--ink);
+}
+
+.horizon-action-col {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.due-tag-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: #805512;
+  font: 600 11.5px "IBM Plex Mono", monospace;
+}
+
+body.theme-dark .due-tag-pill {
+  color: var(--amber);
+}
+
+.horizon-bars-wrapper {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.horizon-bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.bar-count-label {
+  min-height: 16px;
+  font: 600 11px "IBM Plex Mono", monospace;
+  color: var(--ink-soft);
+}
+
+.horizon-bar-col.is-today .bar-count-label {
+  color: var(--teal);
+}
+
+.horizon-bar-track {
+  width: 100%;
+  max-width: 48px;
+  height: 92px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(22, 33, 29, 0.05);
+  padding: 4px;
+}
+
+body.theme-dark .horizon-bar-track {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.horizon-bar-fill {
+  width: 100%;
+  border-radius: 5px;
+  background: var(--slate);
+  opacity: 0.85;
+  transition: filter 0.15s ease;
+}
+
+.horizon-bar-fill.is-zero {
+  background: var(--line);
+  opacity: 0.7;
+}
+
+.horizon-bar-fill.fill-today {
+  background: var(--teal);
+  opacity: 1;
+}
+
+.horizon-bar-fill.fill-today.is-zero {
+  background: var(--teal-soft);
+  border: 1px solid var(--teal);
+  opacity: 0.85;
+}
+
+.bar-day-label {
+  font: 500 11px "IBM Plex Mono", monospace;
+  color: var(--ink-soft);
+}
+
+.horizon-bar-col.is-today .bar-day-label {
+  font-weight: 700;
+  color: var(--teal);
+}
+
+@media (max-width: 720px) {
+  .profile-metrics-group {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .horizon-bars-wrapper {
+    gap: 6px;
+    padding: 12px 10px 10px;
+  }
+
+  .horizon-bar-track {
+    height: 76px;
+  }
+}

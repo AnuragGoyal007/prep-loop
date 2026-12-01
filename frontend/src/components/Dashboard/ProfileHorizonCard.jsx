@@ -161,7 +161,7 @@ export default function ProfileHorizonCard() {
                 <span className="bar-count-label">{d.count > 0 ? d.count : ''}</span>
                 <div className="horizon-bar-track">
                   <motion.div
-                    className={`horizon-bar-fill ${d.isToday ? 'fill-today' : ''}`}
+                    className={`horizon-bar-fill ${d.isToday ? 'fill-today' : ''} ${d.count === 0 ? 'is-zero' : ''}`}
                     initial={{ scaleY: 0 }}
                     animate={{ scaleY: 1 }}
                     transition={{
