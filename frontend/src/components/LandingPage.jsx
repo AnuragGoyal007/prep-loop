@@ -8,11 +8,23 @@ gsap.registerPlugin(ScrollTrigger);
 const HeroScene3D = lazy(() => import('./Three/HeroScene3D'));
 
 const HERO_TELEMETRY_NODES = [
-  { id: 'dsa', label: 'DSA Sheets', meta: 'Striver & Patterns' },
-  { id: 'sm2', label: 'SM-2 Loop', meta: 'Adaptive Intervals' },
-  { id: 'csCore', label: 'CS Core', meta: 'OS · DBMS · CN' },
-  { id: 'mocks', label: 'Peer Mocks', meta: '7-Day Grid' }
+  { id: 'dsa', label: 'DSA Sheets', meta: 'Striver Patterns', accent: 'teal' },
+  { id: 'sm2', label: 'SM-2 Loop', meta: 'EF ≥ 1.3 Intervals', accent: 'amber' },
+  { id: 'csCore', label: 'CS Core', meta: 'OS · DBMS · CN', accent: 'slate' },
+  { id: 'mocks', label: 'Peer Mocks', meta: 'Conflict-Free Grid', accent: 'teal' }
 ];
+
+const HORIZON_PREVIEW_BARS = [
+  { day: 'Today', count: 4, height: '72%', isToday: true },
+  { day: 'Tue', count: 2, height: '40%', isToday: false },
+  { day: 'Wed', count: 6, height: '94%', isToday: false },
+  { day: 'Thu', count: 3, height: '56%', isToday: false },
+  { day: 'Fri', count: 2, height: '38%', isToday: false },
+  { day: 'Sat', count: 5, height: '80%', isToday: false },
+  { day: 'Sun', count: 3, height: '52%', isToday: false }
+];
+
+const GFG_HEATMAP_LEVELS = [1, 2, 1, 3, 2, 4, 3];
 
 export default function LandingPage() {
   const {
@@ -106,7 +118,7 @@ export default function LandingPage() {
         });
 
         gsap.to('.hero-showcase-wrapper', {
-          y: -24,
+          y: -22,
           ease: 'none',
           scrollTrigger: {
             trigger: '.landing-hero-band',
@@ -191,8 +203,16 @@ export default function LandingPage() {
     return () => mm.revert();
   }, []);
 
+  const handlePillClick = (node) => {
+    setActiveSkillNode((prev) => (prev?.id === node.id ? null : node));
+  };
+
   return (
-    <div id="landing-screen" className="landing-screen" ref={landingRef}>
+    <div
+      id="landing-screen"
+      className={`landing-screen ${theme === 'light' ? 'is-light' : ''}`}
+      ref={landingRef}
+    >
       {/* Landing Navigation */}
       <header className="landing-nav">
         <div className="landing-nav-inner">
@@ -270,7 +290,7 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section with Interactive 3D Prep Loop Showcase */}
+      {/* Hero Section with Dark Glassmorphic Dashboard Preview & Compact 3D Loop Emblem */}
       <div className="landing-hero-band">
         <div className="hero-ambient-glow" aria-hidden="true" />
         <section className="landing-hero">
@@ -323,11 +343,11 @@ export default function LandingPage() {
               <div className="metric-pill"><span className="pill-icon">🧠</span> <strong>SM-2 Algorithm</strong> <span>Adaptive Intervals</span></div>
               <div className="metric-pill"><span className="pill-icon">🤝</span> <strong>Peer Mocks</strong> <span>Conflict-Free Grid</span></div>
               <div className="metric-pill"><span className="pill-icon">⚡</span> <strong>Live Sync</strong> <span>LeetCode & GFG</span></div>
-              <div className="metric-pill"><span className="pill-icon">🔒</span> <strong>Local-First</strong> <span>0ms Fast & Private</span></div>
+              <div className="metric-pill"><span className="pill-icon">🔒</span> <strong>Cloud + Local</strong> <span>Atlas Synced</span></div>
             </div>
           </div>
 
-          {/* Interactive 3D Hero Showcase Card */}
+          {/* Dark Glassmorphic Dashboard Preview Card with Compact Ambient 3D Emblem */}
           <div className="hero-showcase-wrapper">
             <div className="showcase-card">
               <div className="showcase-header">
@@ -336,34 +356,155 @@ export default function LandingPage() {
                   <span className="dot yellow"></span>
                   <span className="dot green"></span>
                 </div>
-                <div className="showcase-title-bar">preploop.app/prep-loop • Interactive 3D</div>
+                <div className="showcase-title-bar">preploop.app/dashboard</div>
                 <span className="showcase-status-badge">
-                  {activeSkillNode ? `● ${activeSkillNode.label}` : '● Live 3D Loop'}
+                  {activeSkillNode ? `● ${activeSkillNode.label}` : '● SM-2 Active'}
                 </span>
               </div>
 
-              <div className="hero-3d-stage">
-                <Suspense
-                  fallback={
-                    <div className="hero-3d-skeleton">Loading 3D Prep Loop...</div>
-                  }
-                >
-                  <HeroScene3D onSkillSelect={setActiveSkillNode} />
-                </Suspense>
+              {/* Blended Loop Emblem + Retention Telemetry Band */}
+              <div className="showcase-loop-band">
+                <div className="showcase-loop-summary">
+                  <span className="eyebrow">Retention Engine</span>
+                  <h3>Active Prep Loop</h3>
+                  <div className="loop-kpi-row">
+                    <div className="loop-kpi">
+                      <strong>2.68</strong>
+                      <span>Avg EF</span>
+                    </div>
+                    <div className="loop-kpi">
+                      <strong>94%</strong>
+                      <span>Recall</span>
+                    </div>
+                    <div className="loop-kpi">
+                      <strong>14d</strong>
+                      <span>Streak</span>
+                    </div>
+                  </div>
+                  <div className="loop-focus-pills" role="group" aria-label="Loop modules">
+                    {HERO_TELEMETRY_NODES.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handlePillClick(item)}
+                        className={`loop-focus-pill is-${item.accent} ${
+                          activeSkillNode?.id === item.id ? 'is-active' : ''
+                        }`}
+                        title={item.meta}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="hero-3d-emblem" aria-label="Compact 3D Prep Loop emblem">
+                  <div className="hero-3d-emblem-glow" aria-hidden="true" />
+                  <Suspense
+                    fallback={
+                      <div className="hero-3d-skeleton">Loading loop...</div>
+                    }
+                  >
+                    <HeroScene3D
+                      selectedSkillId={activeSkillNode?.id || null}
+                      onSkillSelect={setActiveSkillNode}
+                    />
+                  </Suspense>
+                </div>
               </div>
 
-              <div className="showcase-telemetry-strip">
-                {HERO_TELEMETRY_NODES.map((item) => (
+              {/* Dashboard Preview Widgets */}
+              <div className="showcase-grid">
+                {/* 7-Day Review Horizon Preview */}
+                <div
+                  className={`showcase-widget ${
+                    activeSkillNode?.id === 'sm2' ? 'is-focused-widget' : ''
+                  }`}
+                >
+                  <div className="widget-head">
+                    <div>
+                      <span className="eyebrow">Spaced Repetition</span>
+                      <h4>7-Day Review Horizon</h4>
+                    </div>
+                    <span className="widget-pill">4 due today</span>
+                  </div>
+                  <div className="mock-bars" aria-label="7-day SM-2 review forecast">
+                    {HORIZON_PREVIEW_BARS.map((bar) => (
+                      <div
+                        key={bar.day}
+                        className={`mock-bar-col ${bar.isToday ? 'is-today' : ''}`}
+                      >
+                        <em className="mock-bar-count">{bar.count}</em>
+                        <div className="mock-bar-track">
+                          <div
+                            className={`mock-bar ${bar.isToday ? 'is-today' : ''}`}
+                            style={{ height: bar.height }}
+                          />
+                        </div>
+                        <span>{bar.day}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Live LeetCode & GFG Mini-Widgets */}
+                <div
+                  className={`mock-platform-row ${
+                    activeSkillNode?.id === 'dsa' ? 'is-focused-row' : ''
+                  }`}
+                >
+                  <div className="mock-platform-item">
+                    <div className="platform-logo leet">LC</div>
+                    <div className="platform-meta">
+                      <div className="platform-meta-top">
+                        <strong>348 Solved</strong>
+                        <span className="platform-pill-badge">Top 8.4%</span>
+                      </div>
+                      <span>E 112 · M 184 · H 52</span>
+                      <div className="mini-difficulty-bar" aria-hidden="true">
+                        <span style={{ width: '32%', background: 'var(--teal)' }} />
+                        <span style={{ width: '53%', background: 'var(--amber)' }} />
+                        <span style={{ width: '15%', background: 'var(--red)' }} />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mock-platform-item">
+                    <div className="platform-logo gfg">GFG</div>
+                    <div className="platform-meta">
+                      <div className="platform-meta-top">
+                        <strong>1,420 Score</strong>
+                        <span className="platform-pill-badge gfg">Live Sync</span>
+                      </div>
+                      <span>14d Streak · 52-Wk Grid</span>
+                      <div className="mini-heatmap-strip" aria-hidden="true">
+                        {GFG_HEATMAP_LEVELS.map((lvl, idx) => (
+                          <span key={idx} className={`heat-cell lvl-${lvl}`} />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* CS Core & Next Peer Mock Micro-Footer */}
+                <div className="showcase-mini-footer">
                   <div
-                    key={item.id}
-                    className={`telemetry-chip ${
-                      activeSkillNode?.id === item.id ? 'is-highlighted' : ''
+                    className={`mini-footer-chip ${
+                      activeSkillNode?.id === 'csCore' ? 'is-active' : ''
                     }`}
                   >
-                    <span className="telemetry-chip-label">{item.label}</span>
-                    <span className="telemetry-chip-meta">{item.meta}</span>
+                    <span className="chip-dot slate" />
+                    <span>CS Core: <strong>OS 83%</strong> · DBMS 70%</span>
                   </div>
-                ))}
+                  <div
+                    className={`mini-footer-chip ${
+                      activeSkillNode?.id === 'mocks' ? 'is-active' : ''
+                    }`}
+                  >
+                    <span className="chip-dot teal" />
+                    <span>Mock Slot: <strong>Wed 7:00 PM</strong></span>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
