@@ -88,7 +88,7 @@ export default function AttemptForm({ onQuestionConfirmed }) {
     }
 
     try {
-      const res = await questions.add({
+      const attempt = {
         topic: payload.topic,
         tag: payload.tag,
         difficulty: payload.difficulty,
@@ -98,7 +98,10 @@ export default function AttemptForm({ onQuestionConfirmed }) {
         interval: payload.interval,
         easeFactor: payload.easeFactor,
         nextReviewDate: payload.nextReviewDate
-      });
+      };
+      const res = existing
+        ? await questions.update(existing._id || existing.id, attempt)
+        : await questions.add(attempt);
 
       if (res.success && res.data) {
         const savedQ = {
