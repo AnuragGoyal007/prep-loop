@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useApp } from '../context/AppContext';
+import PrepWalkthrough from './PrepWalkthrough';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -142,33 +143,6 @@ export default function LandingPage() {
           clearProps: 'transform,opacity',
           scrollTrigger: {
             trigger: '.features-grid',
-            start: 'top 82%',
-            once: true
-          }
-        });
-
-        gsap.from('.workflow-header', {
-          y: 26,
-          opacity: 0,
-          duration: 0.6,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '#how-it-works',
-            start: 'top 82%',
-            once: true
-          }
-        });
-
-        gsap.from('.workflow-steps > *', {
-          y: 28,
-          opacity: 0,
-          duration: 0.55,
-          stagger: 0.1,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '.workflow-steps',
             start: 'top 82%',
             once: true
           }
@@ -591,34 +565,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* How It Works Section */}
-      <section id="how-it-works" className="landing-section alt-bg">
-        <div className="section-header-center workflow-header">
-          <p className="eyebrow">Workflow</p>
-          <h2>How Prep Loop Powers Your Prep</h2>
-          <p className="section-lead">A seamless loop from learning to practice to retention.</p>
-        </div>
-
-        <div className="workflow-steps">
-          <div className="workflow-step">
-            <div className="step-number">01</div>
-            <h4>Log Attempts</h4>
-            <p>Record DSA questions with difficulty, time taken, and outcome. Topics automatically deduplicate in-place.</p>
-          </div>
-          <div className="workflow-connector">&rarr;</div>
-          <div className="workflow-step">
-            <div className="step-number">02</div>
-            <h4>Smart Review Queue</h4>
-            <p>Let SM-2 schedule your reviews at the exact moments your brain is about to forget the concept.</p>
-          </div>
-          <div className="workflow-connector">&rarr;</div>
-          <div className="workflow-step">
-            <div className="step-number">03</div>
-            <h4>Peer Mock Sessions</h4>
-            <p>Offer and book slots on the weekly grid, hold mock sessions, and exchange constructive ratings.</p>
-          </div>
-        </div>
-      </section>
+      {/* Interactive 3-Step Prep Walkthrough (#how-it-works) */}
+      <PrepWalkthrough />
 
       {/* Bottom Call to Action Banner */}
       <section className="landing-cta-banner">
