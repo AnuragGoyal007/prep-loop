@@ -5,7 +5,7 @@ import { normalizeTime } from '../utils/scheduler';
 
 const AppContext = createContext(null);
 
-const THEME_KEY = 'prepLoop.theme';
+const THEME_KEY = 'prepLoop.theme.v2';
 const CS_PROGRESS_KEY = 'prepLoop.csCoreProgress';
 const GOOGLE_CLIENT_ID = '58800374773-d75om7gtvtvasnc4m1jfej1u20nusmek.apps.googleusercontent.com';
 
@@ -20,12 +20,12 @@ export function AppProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
 
-  // Theme State
+  // Theme State (dark-first obsidian-forest default, toggleable to light)
   const [theme, setThemeState] = useState(() => {
     try {
-      return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+      return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
     } catch {
-      return 'light';
+      return 'dark';
     }
   });
 

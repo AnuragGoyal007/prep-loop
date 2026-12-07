@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { useApp } from '../../context/AppContext';
@@ -104,8 +104,9 @@ function SceneLoader({ color }) {
   const meshRef = useRef();
 
   useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
     if (meshRef.current) {
-      meshRef.current.rotation.y += delta * 0.8;
+      meshRef.current.rotation.y += dt * 0.8;
     }
   });
 
@@ -120,6 +121,7 @@ function SceneLoader({ color }) {
 function AmbientParticles({ count = 42, color, reducedMotion }) {
   const meshRef = useRef();
   const dummy = useMemo(() => new THREE.Object3D(), []);
+  const elapsedRef = useRef(0);
 
   const particles = useMemo(() => {
     const items = [];
@@ -151,9 +153,10 @@ function AmbientParticles({ count = 42, color, reducedMotion }) {
     meshRef.current.instanceMatrix.needsUpdate = true;
   }, [dummy, particles]);
 
-  useFrame((state) => {
+  useFrame((_, delta) => {
     if (!meshRef.current || reducedMotion) return;
-    const t = state.clock.elapsedTime;
+    elapsedRef.current += Math.min(delta, 0.05);
+    const t = elapsedRef.current;
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       const offset = Math.sin(t * p.speed + p.phase) * 0.14;
@@ -199,12 +202,17 @@ function SkillNode({
   const orbitRef = useRef();
   const nodeMeshRef = useRef();
   const haloRef = useRef();
+  const elapsedRef = useRef(0);
   const [hovered, setHovered] = useState(false);
 
   const isHighlighted = hovered || isSelected;
 
-  useFrame((state, delta) => {
-    const t = state.clock.elapsedTime;
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (!reducedMotion) {
+      elapsedRef.current += dt;
+    }
+    const t = elapsedRef.current;
     const angle = reducedMotion ? node.phase : node.phase + t * node.speed;
 
     if (orbitRef.current) {
@@ -217,27 +225,27 @@ function SkillNode({
 
     if (nodeMeshRef.current) {
       if (!reducedMotion) {
-        nodeMeshRef.current.rotation.x += delta * 0.65;
-        nodeMeshRef.current.rotation.y += delta * 0.9;
+        nodeMeshRef.current.rotation.x += dt * 0.65;
+        nodeMeshRef.current.rotation.y += dt * 0.9;
       }
       const targetScale = isHighlighted ? 1.32 : 1;
       const nextScale = THREE.MathUtils.lerp(
         nodeMeshRef.current.scale.x,
         targetScale,
-        Math.min(1, delta * 10)
+        Math.min(1, dt * 10)
       );
       nodeMeshRef.current.scale.setScalar(nextScale);
     }
 
     if (haloRef.current) {
       if (!reducedMotion) {
-        haloRef.current.rotation.z -= delta * 0.8;
+        haloRef.current.rotation.z -= dt * 0.8;
       }
       const haloScale = isHighlighted ? 1.38 : 1;
       const nextHaloScale = THREE.MathUtils.lerp(
         haloRef.current.scale.x,
         haloScale,
-        Math.min(1, delta * 10)
+        Math.min(1, dt * 10)
       );
       haloRef.current.scale.setScalar(nextHaloScale);
     }
@@ -331,14 +339,19 @@ function PrepLoopCore({ palette, onCorePulse, onHoverChange, reducedMotion }) {
   const groupRef = useRef();
   const knotRef = useRef();
   const wireRef = useRef();
+  const elapsedRef = useRef(0);
   const [hovered, setHovered] = useState(false);
   const pulseRef = useRef(0);
 
-  useFrame((state, delta) => {
-    const t = state.clock.elapsedTime;
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (!reducedMotion) {
+      elapsedRef.current += dt;
+    }
+    const t = elapsedRef.current;
 
     if (pulseRef.current > 0.001) {
-      pulseRef.current = THREE.MathUtils.lerp(pulseRef.current, 0, Math.min(1, delta * 5));
+      pulseRef.current = THREE.MathUtils.lerp(pulseRef.current, 0, Math.min(1, dt * 5));
     }
 
     if (groupRef.current) {
@@ -346,7 +359,7 @@ function PrepLoopCore({ palette, onCorePulse, onHoverChange, reducedMotion }) {
       const nextScale = THREE.MathUtils.lerp(
         groupRef.current.scale.x,
         targetScale,
-        Math.min(1, delta * 8)
+        Math.min(1, dt * 8)
       );
       groupRef.current.scale.setScalar(nextScale);
 
@@ -357,8 +370,8 @@ function PrepLoopCore({ palette, onCorePulse, onHoverChange, reducedMotion }) {
 
     if (!reducedMotion) {
       if (knotRef.current) {
-        knotRef.current.rotation.x += delta * 0.16;
-        knotRef.current.rotation.y += delta * 0.28 + pulseRef.current * delta * 2.2;
+        knotRef.current.rotation.x += dt * 0.16;
+        knotRef.current.rotation.y += dt * 0.28 + pulseRef.current * dt * 2.2;
       }
       if (wireRef.current) {
         wireRef.current.rotation.x = knotRef.current ? knotRef.current.rotation.x : 0;
@@ -412,12 +425,72 @@ function PrepLoopCore({ palette, onCorePulse, onHoverChange, reducedMotion }) {
   );
 }
 
+function TouchSafeOrbitControls() {
+  const gl = useThree((state) => state.gl);
+
+  useEffect(() => {
+    const domElement = gl?.domElement;
+    if (!domElement) return undefined;
+
+    // Allow vertical touch page scrolling while preserving pointer drag-to-orbit
+    domElement.style.touchAction = 'pan-y';
+    return () => {
+      domElement.style.touchAction = '';
+    };
+  }, [gl]);
+
+  return (
+    <OrbitControls
+      makeDefault
+      enableZoom={false}
+      enablePan={false}
+      enableDamping
+      dampingFactor={0.05}
+      rotateSpeed={0.65}
+    />
+  );
+}
+
+function SceneDemandInvalidator({ selectedSkillId, isDark, frameloop }) {
+  const invalidate = useThree((state) => state.invalidate);
+
+  useEffect(() => {
+    if (frameloop !== 'never') {
+      invalidate();
+    }
+  }, [selectedSkillId, isDark, frameloop, invalidate]);
+
+  return null;
+}
+
+function RenderTelemetry({ frameloop, isInView, isTabVisible, onRenderTick }) {
+  useFrame(() => {
+    onRenderTick();
+  });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.__prepLoopHero3DStats) {
+      window.__prepLoopHero3DStats.frameloop = frameloop;
+      window.__prepLoopHero3DStats.isInView = isInView;
+      window.__prepLoopHero3DStats.isTabVisible = isTabVisible;
+      window.__prepLoopHero3DStats.paused = frameloop === 'never';
+    }
+  }, [frameloop, isInView, isTabVisible]);
+
+  return null;
+}
+
 function PrepLoopSceneContent({
   palette,
   selectedSkillId,
   onSelectSkill,
   onHoverChange,
-  reducedMotion
+  reducedMotion,
+  isDark,
+  frameloop,
+  isInView,
+  isTabVisible,
+  onRenderTick
 }) {
   return (
     <>
@@ -465,13 +538,17 @@ function PrepLoopSceneContent({
         <AmbientParticles color={palette.particleColor} reducedMotion={reducedMotion} />
       </group>
 
-      <OrbitControls
-        makeDefault
-        enableZoom={false}
-        enablePan={false}
-        enableDamping
-        dampingFactor={0.05}
-        rotateSpeed={0.65}
+      <TouchSafeOrbitControls />
+      <SceneDemandInvalidator
+        selectedSkillId={selectedSkillId}
+        isDark={isDark}
+        frameloop={frameloop}
+      />
+      <RenderTelemetry
+        frameloop={frameloop}
+        isInView={isInView}
+        isTabVisible={isTabVisible}
+        onRenderTick={onRenderTick}
       />
     </>
   );
@@ -586,8 +663,18 @@ export default function HeroScene3D({
   const [uncontrolledSkillId, setUncontrolledSkillId] = useState(null);
   const currentSkillId = isControlled ? controlledSkillId : uncontrolledSkillId;
 
+  const rootRef = useRef(null);
+  const renderStatsRef = useRef({
+    renderCount: 0,
+    lastFrameAt: 0
+  });
+
   const [reducedMotion, setReducedMotion] = useState(false);
   const [webglAvailable, setWebglAvailable] = useState(() => detectWebGLSupport());
+  const [isInView, setIsInView] = useState(true);
+  const [isTabVisible, setIsTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -598,6 +685,77 @@ export default function HeroScene3D({
     mediaQuery.addEventListener('change', handleChange);
     return () => mediaQuery.removeEventListener('change', handleChange);
   }, []);
+
+  // Pause rendering when hero canvas leaves viewport and resume when it returns
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) {
+          setIsInView(entry.isIntersecting);
+        }
+      },
+      { threshold: 0.01 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Pause rendering when browser tab is hidden
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const handleVisibility = () => {
+      setIsTabVisible(!document.hidden);
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => document.removeEventListener('visibilitychange', handleVisibility);
+  }, []);
+
+  const frameloop = !webglAvailable || !isInView || !isTabVisible
+    ? 'never'
+    : reducedMotion
+      ? 'demand'
+      : 'always';
+
+  const handleRenderTick = useMemo(
+    () => () => {
+      renderStatsRef.current.renderCount += 1;
+      renderStatsRef.current.lastFrameAt = performance.now();
+      if (typeof window !== 'undefined') {
+        window.__prepLoopHero3DStats = {
+          ...(window.__prepLoopHero3DStats || {}),
+          renderCount: renderStatsRef.current.renderCount,
+          lastFrameAt: renderStatsRef.current.lastFrameAt,
+          frameloop,
+          isInView,
+          isTabVisible,
+          paused: frameloop === 'never'
+        };
+      }
+      if (rootRef.current) {
+        rootRef.current.dataset.renderCount = String(renderStatsRef.current.renderCount);
+      }
+    },
+    [frameloop, isInView, isTabVisible]
+  );
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.__prepLoopHero3DStats = {
+        ...(window.__prepLoopHero3DStats || {}),
+        renderCount: renderStatsRef.current.renderCount,
+        lastFrameAt: renderStatsRef.current.lastFrameAt,
+        frameloop,
+        isInView,
+        isTabVisible,
+        paused: frameloop === 'never'
+      };
+    }
+  }, [frameloop, isInView, isTabVisible]);
 
   useEffect(() => {
     return () => {
@@ -634,8 +792,14 @@ export default function HeroScene3D({
     <WebGLFallback isDark={isDark} activeSkill={activeSkill} palette={palette} />
   );
 
+  const renderState =
+    frameloop === 'never' ? 'paused' : frameloop === 'demand' ? 'demand' : 'active';
+
   return (
     <div
+      ref={rootRef}
+      data-render-state={renderState}
+      data-in-view={String(isInView)}
       className={`hero-3d-scene-root ${className}`.trim()}
       style={{
         position: 'relative',
@@ -661,6 +825,7 @@ export default function HeroScene3D({
             }
           >
             <Canvas
+              frameloop={frameloop}
               dpr={[1, 1.5]}
               camera={{ position: [0, 0.28, 7.0], fov: 44 }}
               gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
@@ -680,6 +845,11 @@ export default function HeroScene3D({
                   onSelectSkill={handleSelectSkill}
                   onHoverChange={handleHoverChange}
                   reducedMotion={reducedMotion}
+                  isDark={isDark}
+                  frameloop={frameloop}
+                  isInView={isInView}
+                  isTabVisible={isTabVisible}
+                  onRenderTick={handleRenderTick}
                 />
               </Suspense>
             </Canvas>
