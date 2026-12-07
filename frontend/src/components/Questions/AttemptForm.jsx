@@ -6,7 +6,7 @@ import { STRIVER_SDE_SHEET } from '../../data/striverSdeSheet';
 import { getTopicsBySubject } from '../../data/csSheetsData';
 import { newQuestion, recalculate, today } from '../../utils/sm2';
 
-export default function AttemptForm() {
+export default function AttemptForm({ onQuestionConfirmed }) {
   const { questionsList, setQuestionsList } = useApp();
   const { showToast } = useToast();
 
@@ -108,7 +108,7 @@ export default function AttemptForm() {
         };
 
         setQuestionsList((prev) => {
-          const index = prev.findIndex((q) => (q.id || q._id) === savedQ.id);
+          const index = prev.findIndex((q) => String(q.id || q._id) === savedQ.id);
           if (index >= 0) {
             const next = [...prev];
             next[index] = savedQ;
@@ -117,6 +117,7 @@ export default function AttemptForm() {
           return [savedQ, ...prev];
         });
 
+        onQuestionConfirmed?.(savedQ.id, existing ? 'reviewed' : 'saved');
         showToast(`Saved attempt for "${resolvedTopic}"! Next review in ${payload.interval}d.`);
 
         // Reset form inputs

@@ -1,16 +1,21 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import { questions } from '../../utils/api';
 import { today, recalculate } from '../../utils/sm2';
 
-export default function QuestionsTable() {
-  const { questionsList, setQuestionsList } = useApp();
+export default function QuestionsTable({ highlightedQuestion, onQuestionConfirmed }) {
+  const { questionsList, setQuestionsList, theme } = useApp();
   const { showToast } = useToast();
+  const shouldReduceMotion = useReducedMotion();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'due' | 'solved' | 'missed'
   const [difficultyFilter, setDifficultyFilter] = useState('all');
+  const [pendingReviewIds, setPendingReviewIds] = useState(() => new Set());
+  const reviewInFlightRef = useRef(new Set());
+  const tableWrapRef = useRef(null);
 
   const todayStr = today();
 
@@ -43,10 +48,25 @@ export default function QuestionsTable() {
     });
   }, [questionsList, searchQuery, statusFilter, difficultyFilter, todayStr]);
 
+  const clearPendingReview = (qId) => {
+    reviewInFlightRef.current.delete(qId);
+    setPendingReviewIds((prev) => {
+      if (!prev.has(qId)) return prev;
+      const next = new Set(prev);
+      next.delete(qId);
+      return next;
+    });
+  };
+
   const handleReviewAttempt = async (q, isCorrect) => {
+    const qId = String(q.id || q._id);
+    if (reviewInFlightRef.current.has(qId)) return;
+
+    reviewInFlightRef.current.add(qId);
+    setPendingReviewIds((prev) => new Set(prev).add(qId));
+
     const updated = recalculate(q, isCorrect, q.timeTaken || 15, today());
     try {
-      const qId = q.id || q._id;
       const res = await questions.update(qId, {
         repetition: updated.repetition,
         interval: updated.interval,
@@ -57,15 +77,55 @@ export default function QuestionsTable() {
       });
 
       if (res.success && res.data) {
-        setQuestionsList((prev) =>
-          prev.map((item) => ((item.id || item._id) === qId ? { ...item, ...res.data } : item))
+        const confirmedId = String(res.data._id || res.data.id || qId);
+        const prevRows = Array.from(tableWrapRef.current?.querySelectorAll('tbody tr') || []);
+        const prevRowIndex = prevRows.findIndex(
+          (row) => row.getAttribute('data-question-id') === qId
         );
+        const prevRowEl = prevRowIndex >= 0 ? prevRows[prevRowIndex] : null;
+        const wasRowFocused = Boolean(
+          prevRowEl &&
+          document.activeElement &&
+          prevRowEl.contains(document.activeElement)
+        );
+
+        setQuestionsList((prev) =>
+          prev.map((item) =>
+            String(item.id || item._id) === confirmedId
+              ? { ...item, ...res.data, id: confirmedId, _id: confirmedId }
+              : item
+          )
+        );
+        onQuestionConfirmed?.(confirmedId, 'reviewed');
         showToast(`Reviewed "${q.topic}"! Next review in ${updated.interval}d.`);
+
+        if (wasRowFocused) {
+          requestAnimationFrame(() => {
+            const container = tableWrapRef.current;
+            if (!container) return;
+            const stillPresent = container.querySelector(
+              `tr[data-question-id="${CSS.escape(confirmedId)}"]`
+            );
+            if (stillPresent) return;
+
+            const remainingRows = Array.from(container.querySelectorAll('tbody tr'));
+            if (remainingRows.length > 0) {
+              const targetRow =
+                remainingRows[Math.min(prevRowIndex, remainingRows.length - 1)];
+              const focusTarget = targetRow?.querySelector('button') || targetRow;
+              focusTarget?.focus({ preventScroll: true });
+            } else {
+              container.focus({ preventScroll: true });
+            }
+          });
+        }
       } else {
         showToast(res.error || 'Failed to update review.');
       }
     } catch {
       showToast('Error reviewing question.');
+    } finally {
+      clearPendingReview(qId);
     }
   };
 
@@ -155,7 +215,7 @@ export default function QuestionsTable() {
       </div>
 
       {/* Table Wrap */}
-      <div id="questions-table-wrap">
+      <div id="questions-table-wrap" ref={tableWrapRef} tabIndex={-1}>
         {filteredQuestions.length > 0 ? (
           <div className="table-wrap">
             <table className="data-table">
@@ -172,15 +232,57 @@ export default function QuestionsTable() {
               </thead>
               <tbody>
                 {filteredQuestions.map((q) => {
-                  const qId = q.id || q._id;
+                  const qId = String(q.id || q._id);
                   const qDate = String(q.nextReviewDate || '').split('T')[0];
                   const isDue = qDate && qDate <= todayStr;
+                  const isHighlighted = highlightedQuestion?.id === qId;
+                  const isRowPending = pendingReviewIds.has(qId);
+                  const highlightBg =
+                    theme === 'dark'
+                      ? 'rgba(104, 196, 154, 0.16)'
+                      : 'rgba(47, 111, 94, 0.11)';
 
                   return (
-                    <tr key={qId} className={isDue ? 'is-due-row' : ''}>
+                    <motion.tr
+                      key={qId}
+                      data-question-id={qId}
+                      className={`${isDue ? 'is-due-row' : ''} ${
+                        isHighlighted ? 'is-confirmed-row' : ''
+                      }`.trim()}
+                      animate={{
+                        backgroundColor: isHighlighted ? highlightBg : 'rgba(0, 0, 0, 0)'
+                      }}
+                      transition={
+                        shouldReduceMotion
+                          ? { duration: 0 }
+                          : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+                      }
+                    >
                       <td>
                         <strong>{q.topic}</strong>
                         {isDue && <span className="due-tag" style={{ marginLeft: '8px' }}>Due</span>}
+                        <AnimatePresence>
+                          {isHighlighted && (
+                            <motion.span
+                              key={`confirmed-${highlightedQuestion.seq}`}
+                              className="question-confirmed-badge"
+                              initial={
+                                shouldReduceMotion
+                                  ? { opacity: 1 }
+                                  : { opacity: 0, scale: 0.92, x: -4 }
+                              }
+                              animate={{ opacity: 1, scale: 1, x: 0 }}
+                              exit={{ opacity: 0 }}
+                              transition={
+                                shouldReduceMotion
+                                  ? { duration: 0 }
+                                  : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }
+                              }
+                            >
+                              {highlightedQuestion.kind === 'reviewed' ? 'Updated' : 'Saved'}
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
                       </td>
                       <td>
                         <span className={`tag-pill tag-${(q.tag || 'dsa').toLowerCase()}`}>
@@ -200,15 +302,17 @@ export default function QuestionsTable() {
                             className="button secondary-button"
                             style={{ padding: '4px 8px', fontSize: '11.5px', color: 'var(--teal)' }}
                             title="Mark solved (+interval)"
+                            aria-disabled={isRowPending}
                             onClick={() => handleReviewAttempt(q, true)}
                           >
-                            ✓ Solve
+                            {isRowPending ? 'Saving…' : '✓ Solve'}
                           </button>
                           <button
                             type="button"
                             className="button secondary-button"
                             style={{ padding: '4px 8px', fontSize: '11.5px', color: 'var(--amber)' }}
                             title="Mark missed (reset to 1d)"
+                            aria-disabled={isRowPending}
                             onClick={() => handleReviewAttempt(q, false)}
                           >
                             ✗ Miss
@@ -218,13 +322,16 @@ export default function QuestionsTable() {
                             className="icon-button"
                             style={{ width: '26px', height: '26px', fontSize: '14px', color: 'var(--red)' }}
                             title="Delete question"
-                            onClick={() => handleDelete(qId, q.topic)}
+                            aria-disabled={isRowPending}
+                            onClick={() => {
+                              if (!isRowPending) handleDelete(qId, q.topic);
+                            }}
                           >
                             &times;
                           </button>
                         </div>
                       </td>
-                    </tr>
+                    </motion.tr>
                   );
                 })}
               </tbody>
