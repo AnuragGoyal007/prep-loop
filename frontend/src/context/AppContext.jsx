@@ -124,8 +124,10 @@ export function AppProvider({ children }) {
         });
         setBookingsList(formattedBookings);
       }
+      return Boolean(slotsRes?.success && bookingsRes?.success);
     } catch (err) {
       console.warn('Failed to load scheduler:', err);
+      return false;
     }
   }, []);
 

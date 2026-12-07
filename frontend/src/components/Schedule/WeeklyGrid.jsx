@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { useToast } from '../../context/ToastContext';
 import { scheduler } from '../../utils/api';
@@ -23,7 +24,22 @@ export default function WeeklyGrid({ onSelectEmptyCell }) {
   } = useApp();
 
   const { showToast } = useToast();
+  const shouldReduceMotion = useReducedMotion();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [pendingSlotIds, setPendingSlotIds] = useState(() => new Set());
+  const [confirmedSlotId, setConfirmedSlotId] = useState(null);
+
+  const bookingInFlightRef = useRef(new Set());
+  const slotRefs = useRef(new Map());
+  const confirmedTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (confirmedTimerRef.current) {
+        clearTimeout(confirmedTimerRef.current);
+      }
+    };
+  }, []);
 
   const allTimes = useMemo(() => getAllScheduleTimes(slotsList), [slotsList]);
 
@@ -41,11 +57,38 @@ export default function WeeklyGrid({ onSelectEmptyCell }) {
     return map;
   }, [bookingsList]);
 
+  const clearPendingSlot = (slotId) => {
+    bookingInFlightRef.current.delete(slotId);
+    setPendingSlotIds((prev) => {
+      if (!prev.has(slotId)) return prev;
+      const next = new Set(prev);
+      next.delete(slotId);
+      return next;
+    });
+  };
+
+  const restoreFocusToSlot = (slotId) => {
+    requestAnimationFrame(() => {
+      const el = slotRefs.current.get(slotId);
+      if (!el) return;
+      const openBtn = el.querySelector('.book-btn');
+      if (openBtn) {
+        openBtn.focus({ preventScroll: true });
+      } else {
+        el.focus({ preventScroll: true });
+      }
+    });
+  };
+
   const handleRefresh = async () => {
     setIsRefreshing(true);
-    await loadScheduler();
+    const ok = await loadScheduler();
     setIsRefreshing(false);
-    showToast('Refreshed schedule availability from database.');
+    showToast(
+      ok
+        ? 'Refreshed schedule availability from database.'
+        : 'Could not refresh schedule availability.'
+    );
   };
 
   const handleBook = async (slot) => {
@@ -61,6 +104,10 @@ export default function WeeklyGrid({ onSelectEmptyCell }) {
     }
 
     const slotId = String(slot._id || slot.id);
+    if (bookingInFlightRef.current.has(slotId)) {
+      return;
+    }
+
     const existingBooking = slotBookingsMap.get(slotId);
     if (slot.isBooked || existingBooking) {
       showToast('That slot has already been booked.');
@@ -72,38 +119,74 @@ export default function WeeklyGrid({ onSelectEmptyCell }) {
       return;
     }
 
-    // Optimistic booking update
-    const tempBookingId = 'bk_' + Date.now();
-    const newBooking = {
-      id: tempBookingId,
-      _id: tempBookingId,
-      slotId: slotId,
-      requesterName: currentUser.name,
-      status: 'confirmed',
-      feedback: null
-    };
+    bookingInFlightRef.current.add(slotId);
+    setPendingSlotIds((prev) => new Set(prev).add(slotId));
 
-    setSlotsList((prev) =>
-      prev.map((s) => (String(s._id || s.id) === slotId ? { ...s, isBooked: true } : s))
-    );
-    setBookingsList((prev) => [...prev, newBooking]);
-    showToast(`Booked ${slot.hostName}’s ${slot.day} ${formatDisplayTime(slot.time)} session.`);
+    const getWasSlotFocused = () => {
+      const slotEl = slotRefs.current.get(slotId);
+      return Boolean(
+        slotEl && document.activeElement && slotEl.contains(document.activeElement)
+      );
+    };
 
     try {
       const res = await scheduler.bookSlot(slotId, currentUser.name);
+      const wasSlotFocused = getWasSlotFocused();
+
       if (res && res.success && res.data) {
-        setBookingsList((prev) =>
-          prev.map((b) =>
-            b.id === tempBookingId
-              ? { ...res.data, id: String(res.data._id || res.data.id), _id: String(res.data._id || res.data.id) }
-              : b
-          )
+        const confirmedId = String(res.data._id || res.data.id || `bk_${Date.now()}`);
+        const confirmedBooking = {
+          ...res.data,
+          id: confirmedId,
+          _id: confirmedId,
+          slotId,
+          requesterName: res.data.requesterName || currentUser.name,
+          status: res.data.status || 'confirmed'
+        };
+
+        clearPendingSlot(slotId);
+
+        setSlotsList((prev) =>
+          prev.map((s) => (String(s._id || s.id) === slotId ? { ...s, isBooked: true } : s))
         );
+        setBookingsList((prev) => {
+          const exists = prev.some((b) => String(b.id || b._id) === confirmedId);
+          return exists ? prev : [...prev, confirmedBooking];
+        });
+
+        setConfirmedSlotId(slotId);
+        if (confirmedTimerRef.current) {
+          clearTimeout(confirmedTimerRef.current);
+        }
+        confirmedTimerRef.current = setTimeout(() => {
+          setConfirmedSlotId((prev) => (prev === slotId ? null : prev));
+        }, 2200);
+
+        showToast(`Booked ${slot.hostName}’s ${slot.day} ${formatDisplayTime(slot.time)} session.`);
+
+        if (wasSlotFocused) {
+          restoreFocusToSlot(slotId);
+        }
+
+        await loadScheduler();
+        return;
+      }
+
+      clearPendingSlot(slotId);
+      showToast(res?.error || 'Could not book slot. Refreshing availability.');
+      await loadScheduler();
+      if (wasSlotFocused) {
+        restoreFocusToSlot(slotId);
       }
     } catch (err) {
+      const wasSlotFocused = getWasSlotFocused();
       console.warn('Booking sync error:', err);
-    } finally {
-      loadScheduler();
+      clearPendingSlot(slotId);
+      showToast(err?.message || 'Could not book slot. Refreshing availability.');
+      await loadScheduler();
+      if (wasSlotFocused) {
+        restoreFocusToSlot(slotId);
+      }
     }
   };
 
@@ -217,10 +300,27 @@ export default function WeeklyGrid({ onSelectEmptyCell }) {
                           (isMySlot || samePerson(booking.requesterName, currentUser.name));
                         const duration = slot.duration ? `${slot.duration}m` : '60m';
                         const isTaken = Boolean(booking || slot.isBooked);
+                        const isPending = pendingSlotIds.has(slotId);
+                        const isJustConfirmed = confirmedSlotId === slotId;
+
+                        const setSlotRef = (el) => {
+                          if (el) {
+                            slotRefs.current.set(slotId, el);
+                          } else {
+                            slotRefs.current.delete(slotId);
+                          }
+                        };
 
                         if (!isTaken && !isMySlot) {
                           return (
-                            <div key={slotId} className="slot-offer is-open">
+                            <div
+                              key={slotId}
+                              ref={setSlotRef}
+                              tabIndex={-1}
+                              data-slot-id={slotId}
+                              aria-busy={isPending}
+                              className={`slot-offer is-open ${isPending ? 'is-pending' : ''}`}
+                            >
                               <div className="slot-cell-header">
                                 <span className="slot-host" title={`Host: ${slot.hostName}`}>
                                   {slot.hostName}
@@ -233,12 +333,40 @@ export default function WeeklyGrid({ onSelectEmptyCell }) {
                                 </span>
                               )}
                               <button
-                                className="slot-action-btn book-btn"
+                                className={`slot-action-btn book-btn ${isPending ? 'is-pending' : ''}`}
                                 type="button"
-                                onClick={() => handleBook(slot)}
-                                aria-label={`Book ${slot.hostName}’s slot at ${displayTime}`}
+                                aria-disabled={isPending}
+                                onClick={() => {
+                                  if (!isPending) handleBook(slot);
+                                }}
+                                aria-label={
+                                  isPending
+                                    ? `Booking ${slot.hostName}’s slot at ${displayTime}`
+                                    : `Book ${slot.hostName}’s slot at ${displayTime}`
+                                }
                               >
-                                Book
+                                {isPending ? (
+                                  <span className="slot-pending-label">
+                                    {shouldReduceMotion ? (
+                                      <span className="slot-pending-dot" aria-hidden="true" />
+                                    ) : (
+                                      <motion.span
+                                        className="slot-pending-dot"
+                                        aria-hidden="true"
+                                        initial={{ opacity: 1 }}
+                                        animate={{ opacity: [1, 0.45, 1] }}
+                                        transition={{
+                                          duration: 0.9,
+                                          repeat: Infinity,
+                                          ease: 'easeInOut'
+                                        }}
+                                      />
+                                    )}
+                                    Booking…
+                                  </span>
+                                ) : (
+                                  'Book'
+                                )}
                               </button>
                             </div>
                           );
@@ -246,7 +374,7 @@ export default function WeeklyGrid({ onSelectEmptyCell }) {
 
                         if (!isTaken && isMySlot) {
                           return (
-                            <div key={slotId} className="slot-offer is-mine">
+                            <div key={slotId} ref={setSlotRef} tabIndex={-1} data-slot-id={slotId} className="slot-offer is-mine">
                               <div className="slot-cell-header">
                                 <span className="slot-badge-mine">Your slot</span>
                                 <span className="slot-duration-pill">{duration}</span>
@@ -273,7 +401,27 @@ export default function WeeklyGrid({ onSelectEmptyCell }) {
                           const otherPerson = isMySlot ? booking.requesterName : slot.hostName;
                           const roleText = isMySlot ? 'Host' : 'Guest';
                           return (
-                            <div key={slotId} className="slot-offer is-booked-mine">
+                            <motion.div
+                              key={slotId}
+                              ref={setSlotRef}
+                              tabIndex={-1}
+                              data-slot-id={slotId}
+                              aria-label={`Booked session with ${otherPerson} at ${displayTime}`}
+                              className={`slot-offer is-booked-mine ${
+                                isJustConfirmed ? 'is-just-confirmed' : ''
+                              }`}
+                              initial={
+                                isJustConfirmed && !shouldReduceMotion
+                                  ? { opacity: 0.82, scale: 0.96 }
+                                  : false
+                              }
+                              animate={{ opacity: 1, scale: 1 }}
+                              transition={
+                                shouldReduceMotion
+                                  ? { duration: 0 }
+                                  : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+                              }
+                            >
                               <div className="slot-cell-header">
                                 <span className="slot-badge-booked">Booked</span>
                                 <span className="slot-duration-pill">{duration}</span>
@@ -282,12 +430,18 @@ export default function WeeklyGrid({ onSelectEmptyCell }) {
                                 w/ {otherPerson}
                               </span>
                               <span className="slot-role-tag">{roleText}</span>
-                            </div>
+                            </motion.div>
                           );
                         }
 
                         return (
-                          <div key={slotId} className="slot-offer is-booked">
+                          <div
+                            key={slotId}
+                            ref={setSlotRef}
+                            tabIndex={-1}
+                            data-slot-id={slotId}
+                            className="slot-offer is-booked"
+                          >
                             <span className="slot-taken-label">Booked</span>
                             <span className="slot-duration-pill">{duration}</span>
                           </div>
