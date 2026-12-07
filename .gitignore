@@ -25,3 +25,4 @@ frontend_vanilla_backup/node_modules/
 # Environment files
 frontend/.env.local
 frontend/.env.*.local
+

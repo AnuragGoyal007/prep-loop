@@ -119,17 +119,6 @@ export default function LandingPage() {
           }
         });
 
-        gsap.to('.hero-showcase-wrapper', {
-          y: -22,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.landing-hero-band',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 0.8
-          }
-        });
-
         gsap.from('.features-header', {
           y: 26,
           opacity: 0,
@@ -197,6 +186,41 @@ export default function LandingPage() {
             once: true
           }
         });
+      }, landingRef);
+
+      return () => ctx.revert();
+    });
+
+    // Desktop-only scroll-driven perspective settle on dedicated inner wrapper
+    mm.add('(min-width: 961px) and (prefers-reduced-motion: no-preference)', () => {
+      const ctx = gsap.context(() => {
+        gsap.fromTo(
+          '.hero-showcase-perspective',
+          {
+            rotateY: -8,
+            rotateX: 4.5,
+            rotateZ: 0.6,
+            scale: 0.98,
+            y: 0,
+            transformPerspective: 1200,
+            transformOrigin: 'center center'
+          },
+          {
+            rotateY: 0,
+            rotateX: 0,
+            rotateZ: 0,
+            scale: 1,
+            y: -10,
+            ease: 'none',
+            scrollTrigger: {
+              trigger: '.landing-screen',
+              start: 'top top',
+              end: '+=320',
+              scrub: 0.75,
+              invalidateOnRefresh: true
+            }
+          }
+        );
       }, landingRef);
 
       return () => ctx.revert();
@@ -351,7 +375,8 @@ export default function LandingPage() {
 
           {/* Dark Glassmorphic Dashboard Preview Card with Compact Ambient 3D Emblem */}
           <div className="hero-showcase-wrapper">
-            <div className="showcase-card">
+            <div className="hero-showcase-perspective">
+              <div className="showcase-card">
               <div className="showcase-header">
                 <div className="showcase-dots">
                   <span className="dot red"></span>
@@ -504,7 +529,7 @@ export default function LandingPage() {
                 {/* CS Core & Next Peer Mock Micro-Footer */}
                 <div className="showcase-mini-footer">
                   <div
-                    className={`mini-footer-chip ${
+                    className={`mini-footer-chip is-cs-core ${
                       activeSkillNode?.id === 'csCore' ? 'is-active' : ''
                     }`}
                   >
@@ -512,7 +537,7 @@ export default function LandingPage() {
                     <span>CS Core: <strong>OS 83%</strong> · DBMS 70%</span>
                   </div>
                   <div
-                    className={`mini-footer-chip ${
+                    className={`mini-footer-chip is-mocks ${
                       activeSkillNode?.id === 'mocks' ? 'is-active' : ''
                     }`}
                   >
@@ -521,6 +546,7 @@ export default function LandingPage() {
                   </div>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </section>
