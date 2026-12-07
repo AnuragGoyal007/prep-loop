@@ -44,13 +44,13 @@ export default class WebGLErrorBoundary extends Component {
           style={{
             width: '100%',
             height: '100%',
-            minHeight: '240px',
+            minHeight: 0,
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: '10px',
-            padding: '24px',
+            gap: '8px',
+            padding: '14px',
             textAlign: 'center',
             borderRadius: '16px',
             border: '1px solid var(--line, #DCE1DB)',
@@ -63,8 +63,8 @@ export default class WebGLErrorBoundary extends Component {
             style={{
               display: 'inline-grid',
               placeItems: 'center',
-              width: '44px',
-              height: '44px',
+              width: '40px',
+              height: '40px',
               borderRadius: '12px',
               background: 'var(--teal-soft, #DCEAE4)',
               color: 'var(--teal, #2F6F5E)',
@@ -74,11 +74,11 @@ export default class WebGLErrorBoundary extends Component {
           >
             3D
           </span>
-          <strong style={{ color: 'var(--ink, #16211D)', fontSize: '15px' }}>
+          <strong style={{ color: 'var(--ink, #16211D)', fontSize: '13.5px', lineHeight: 1.25 }}>
             Interactive 3D preview unavailable
           </strong>
-          <span style={{ fontSize: '13px', maxWidth: '280px' }}>
-            WebGL is disabled or unsupported in this browser environment.
+          <span style={{ fontSize: '11.5px', maxWidth: '200px', lineHeight: 1.35 }}>
+            WebGL is disabled or unsupported in this browser.
           </span>
         </div>
       );

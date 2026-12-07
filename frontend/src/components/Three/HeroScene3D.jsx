@@ -257,8 +257,8 @@ function SkillNode({
 
       {/* Orbiting skill node */}
       <group ref={orbitRef}>
+        {/* Generous transparent hit target for comfortable clicking in compact emblem */}
         <mesh
-          ref={nodeMeshRef}
           onClick={(e) => {
             e.stopPropagation();
             onSelect(node.id);
@@ -274,6 +274,11 @@ function SkillNode({
             onHoverChange(false);
           }}
         >
+          <sphereGeometry args={[0.42, 12, 12]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+
+        <mesh ref={nodeMeshRef}>
           <NodeGeometry shape={node.shape} />
           <meshStandardMaterial
             color={color}
@@ -295,29 +300,25 @@ function SkillNode({
 
         {isHighlighted && (
           <Html
-            position={[0, 0.5, 0]}
+            position={[0, 0.46, 0]}
             center
-            distanceFactor={8}
             style={{ pointerEvents: 'none', userSelect: 'none' }}
           >
             <div
               style={{
-                padding: '5px 10px',
+                padding: '3px 8px',
                 borderRadius: '999px',
                 border: `1px solid ${palette.pillBorder}`,
                 background: palette.pillBg,
                 color: palette.pillText,
-                fontSize: '11px',
+                fontSize: '10px',
                 fontWeight: 600,
                 whiteSpace: 'nowrap',
-                boxShadow: '0 8px 20px rgba(0, 0, 0, 0.16)',
+                boxShadow: '0 6px 16px rgba(0, 0, 0, 0.2)',
                 backdropFilter: 'blur(6px)'
               }}
             >
               <span>{node.label}</span>
-              <span style={{ color: palette.pillSubtext, marginLeft: '6px', fontWeight: 500 }}>
-                {node.detail}
-              </span>
             </div>
           </Html>
         )}
@@ -440,27 +441,29 @@ function PrepLoopSceneContent({
         color={palette.fillLightColor}
       />
 
-      <PrepLoopCore
-        palette={palette}
-        onCorePulse={() => onSelectSkill(null)}
-        onHoverChange={onHoverChange}
-        reducedMotion={reducedMotion}
-      />
-
-      {SKILL_NODES.map((node) => (
-        <SkillNode
-          key={node.id}
-          node={node}
-          color={palette.nodeColors[node.id]}
+      <group scale={0.86}>
+        <PrepLoopCore
           palette={palette}
-          isSelected={selectedSkillId === node.id}
-          onSelect={(id) => onSelectSkill((prev) => (prev === id ? null : id))}
+          onCorePulse={() => onSelectSkill(null)}
           onHoverChange={onHoverChange}
           reducedMotion={reducedMotion}
         />
-      ))}
 
-      <AmbientParticles color={palette.particleColor} reducedMotion={reducedMotion} />
+        {SKILL_NODES.map((node) => (
+          <SkillNode
+            key={node.id}
+            node={node}
+            color={palette.nodeColors[node.id]}
+            palette={palette}
+            isSelected={selectedSkillId === node.id}
+            onSelect={onSelectSkill}
+            onHoverChange={onHoverChange}
+            reducedMotion={reducedMotion}
+          />
+        ))}
+
+        <AmbientParticles color={palette.particleColor} reducedMotion={reducedMotion} />
+      </group>
 
       <OrbitControls
         makeDefault
@@ -474,30 +477,40 @@ function PrepLoopSceneContent({
   );
 }
 
-function WebGLFallback({ isDark, loading = false }) {
+function WebGLFallback({ isDark, loading = false, activeSkill = null, palette }) {
   const bg = isDark ? 'var(--surface, #1B2521)' : 'var(--surface, #ffffff)';
-  const border = isDark ? 'var(--line, #34433C)' : 'var(--line, #DCE1DB)';
+  const border = activeSkill
+    ? palette?.nodeColors?.[activeSkill.id] || 'var(--teal, #68C49A)'
+    : isDark
+      ? 'var(--line, #34433C)'
+      : 'var(--line, #DCE1DB)';
   const ink = isDark ? 'var(--ink, #F1F5F2)' : 'var(--ink, #16211D)';
   const inkSoft = isDark ? 'var(--ink-soft, #AAB8B0)' : 'var(--ink-soft, #4B5750)';
   const tealSoft = isDark ? 'var(--teal-soft, #1E4033)' : 'var(--teal-soft, #DCEAE4)';
-  const teal = isDark ? 'var(--teal, #68C49A)' : 'var(--teal, #2F6F5E)';
+  const accentColor = activeSkill
+    ? palette?.nodeColors?.[activeSkill.id] || 'var(--teal, #68C49A)'
+    : isDark
+      ? 'var(--teal, #68C49A)'
+      : 'var(--teal, #2F6F5E)';
 
   return (
     <div
+      className="hero-3d-fallback"
       role="region"
       aria-label={loading ? 'Loading 3D Prep Loop scene' : '3D Prep Loop static fallback'}
       style={{
         width: '100%',
         height: '100%',
-        minHeight: '320px',
+        minHeight: 0,
+        boxSizing: 'border-box',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '14px',
-        padding: '28px',
+        gap: '8px',
+        padding: '14px 12px',
         textAlign: 'center',
-        borderRadius: '18px',
+        borderRadius: '16px',
         border: `1px solid ${border}`,
         background: bg,
         color: inkSoft
@@ -506,49 +519,75 @@ function WebGLFallback({ isDark, loading = false }) {
       <div
         aria-hidden="true"
         style={{
-          width: '72px',
-          height: '72px',
-          borderRadius: '20px',
+          width: '44px',
+          height: '44px',
+          borderRadius: '14px',
           background: tealSoft,
-          color: teal,
+          color: accentColor,
           display: 'grid',
           placeItems: 'center',
           fontWeight: 700,
-          fontSize: '20px',
-          border: `1px solid ${teal}`
+          fontSize: '18px',
+          border: `1px solid ${accentColor}`
         }}
       >
         ∞
       </div>
-      <div style={{ display: 'grid', gap: '4px' }}>
-        <strong style={{ color: ink, fontSize: '15px' }}>
-          {loading ? 'Loading Prep Loop 3D...' : 'Prep Loop Architecture'}
-        </strong>
-        <span style={{ fontSize: '13px', maxWidth: '300px' }}>
+      <div style={{ display: 'grid', gap: '3px' }}>
+        <strong style={{ color: ink, fontSize: '12.5px', lineHeight: 1.25 }}>
           {loading
-            ? 'Preparing interactive WebGL workspace.'
-            : 'DSA Sheets · SM-2 Spaced Repetition · CS Core · Peer Mocks'}
+            ? 'Loading Prep Loop 3D...'
+            : activeSkill
+              ? activeSkill.label
+              : 'Prep Loop Emblem'}
+        </strong>
+        <span style={{ fontSize: '11px', maxWidth: '184px', lineHeight: 1.35 }}>
+          {loading
+            ? 'Preparing WebGL loop...'
+            : activeSkill
+              ? activeSkill.detail
+              : 'WebGL preview unavailable · Use pills'}
         </span>
       </div>
     </div>
   );
 }
 
+function detectWebGLSupport() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return true;
+  try {
+    const canvas = document.createElement('canvas');
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext('webgl2') ||
+          canvas.getContext('webgl') ||
+          canvas.getContext('experimental-webgl'))
+    );
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Interactive 3D "Prep Loop" hero scene featuring a geometric torus-knot
- * and orbiting skill nodes, synced with AppContext dark/light theme.
+ * and orbiting skill nodes, synced with LandingPage selection and theme.
  */
 export default function HeroScene3D({
   className = '',
   style,
+  selectedSkillId: controlledSkillId,
   onSkillSelect
 }) {
   const { theme } = useApp();
   const isDark = theme === 'dark';
   const palette = useMemo(() => getThemePalette(isDark), [isDark]);
 
-  const [selectedSkillId, setSelectedSkillId] = useState(null);
+  const isControlled = controlledSkillId !== undefined;
+  const [uncontrolledSkillId, setUncontrolledSkillId] = useState(null);
+  const currentSkillId = isControlled ? controlledSkillId : uncontrolledSkillId;
+
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [webglAvailable, setWebglAvailable] = useState(() => detectWebGLSupport());
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -570,92 +609,133 @@ export default function HeroScene3D({
     document.body.style.cursor = isHovering ? 'pointer' : 'auto';
   };
 
-  const handleSelectSkill = (idOrUpdater) => {
-    const next =
-      typeof idOrUpdater === 'function' ? idOrUpdater(selectedSkillId) : idOrUpdater;
-    setSelectedSkillId(next);
+  const handleSelectSkill = (idOrNull) => {
+    const nextId =
+      idOrNull === null
+        ? null
+        : currentSkillId === idOrNull
+          ? null
+          : idOrNull;
+
+    if (!isControlled) {
+      setUncontrolledSkillId(nextId);
+    }
     if (onSkillSelect) {
-      const node = SKILL_NODES.find((item) => item.id === next) || null;
-      onSkillSelect(node);
+      onSkillSelect(nextId);
     }
   };
 
   const activeSkill = useMemo(
-    () => SKILL_NODES.find((item) => item.id === selectedSkillId) || null,
-    [selectedSkillId]
+    () => SKILL_NODES.find((item) => item.id === currentSkillId) || null,
+    [currentSkillId]
+  );
+
+  const fallbackElement = (
+    <WebGLFallback isDark={isDark} activeSkill={activeSkill} palette={palette} />
   );
 
   return (
     <div
-      className={className}
+      className={`hero-3d-scene-root ${className}`.trim()}
       style={{
         position: 'relative',
         width: '100%',
         height: '100%',
-        minHeight: '340px',
+        minHeight: 0,
+        overflow: 'hidden',
+        borderRadius: '16px',
         ...style
       }}
       aria-label="Interactive 3D Prep Loop scene. Drag to rotate or click an orbiting skill node."
     >
-      <WebGLErrorBoundary fallback={<WebGLFallback isDark={isDark} />}>
-        <Suspense fallback={<WebGLFallback isDark={isDark} loading />}>
-          <Canvas
-            dpr={[1, 1.5]}
-            camera={{ position: [0, 0.35, 6.2], fov: 44 }}
-            gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-            fallback={<WebGLFallback isDark={isDark} />}
-            onPointerMissed={() => handleSelectSkill(null)}
-            style={{ width: '100%', height: '100%', touchAction: 'pan-y' }}
-          >
-            <Suspense fallback={<SceneLoader color={palette.knotColor} />}>
-              <PrepLoopSceneContent
+      {webglAvailable ? (
+        <WebGLErrorBoundary fallback={fallbackElement}>
+          <Suspense
+            fallback={
+              <WebGLFallback
+                isDark={isDark}
+                loading
+                activeSkill={activeSkill}
                 palette={palette}
-                selectedSkillId={selectedSkillId}
-                onSelectSkill={handleSelectSkill}
-                onHoverChange={handleHoverChange}
-                reducedMotion={reducedMotion}
               />
-            </Suspense>
-          </Canvas>
-        </Suspense>
-      </WebGLErrorBoundary>
+            }
+          >
+            <Canvas
+              dpr={[1, 1.5]}
+              camera={{ position: [0, 0.28, 7.0], fov: 44 }}
+              gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+              fallback={fallbackElement}
+              onCreated={({ gl }) => {
+                if (!gl?.getContext()) {
+                  setWebglAvailable(false);
+                }
+              }}
+              onPointerMissed={() => handleSelectSkill(null)}
+              style={{ width: '100%', height: '100%', display: 'block', touchAction: 'pan-y' }}
+            >
+              <Suspense fallback={<SceneLoader color={palette.knotColor} />}>
+                <PrepLoopSceneContent
+                  palette={palette}
+                  selectedSkillId={currentSkillId}
+                  onSelectSkill={handleSelectSkill}
+                  onHoverChange={handleHoverChange}
+                  reducedMotion={reducedMotion}
+                />
+              </Suspense>
+            </Canvas>
+          </Suspense>
 
-      {/* Accessible DOM readout for keyboard/non-canvas visibility */}
-      <div
-        style={{
-          position: 'absolute',
-          left: '12px',
-          bottom: '12px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '6px 12px',
-          borderRadius: '999px',
-          border: `1px solid ${palette.pillBorder}`,
-          background: palette.pillBg,
-          color: palette.pillText,
-          fontSize: '12px',
-          pointerEvents: 'none',
-          backdropFilter: 'blur(6px)'
-        }}
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            width: '8px',
-            height: '8px',
-            borderRadius: '50%',
-            background: activeSkill
-              ? palette.nodeColors[activeSkill.id]
-              : palette.knotColor
-          }}
-        />
-        <span>
-          {activeSkill
-            ? `${activeSkill.label} — ${activeSkill.detail}`
-            : 'Drag to orbit · Click a skill node'}
-        </span>
-      </div>
+          {/* Accessible DOM readout for keyboard/non-canvas visibility */}
+          <div
+            className="hero-3d-readout"
+            style={{
+              position: 'absolute',
+              left: '8px',
+              right: '8px',
+              bottom: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '6px',
+              padding: '4px 8px',
+              borderRadius: '999px',
+              border: `1px solid ${palette.pillBorder}`,
+              background: palette.pillBg,
+              color: palette.pillText,
+              fontSize: '10.5px',
+              lineHeight: 1.2,
+              pointerEvents: 'none',
+              backdropFilter: 'blur(6px)'
+            }}
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                width: '7px',
+                height: '7px',
+                flexShrink: 0,
+                borderRadius: '50%',
+                background: activeSkill
+                  ? palette.nodeColors[activeSkill.id]
+                  : palette.knotColor
+              }}
+            />
+            <span
+              style={{
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              {activeSkill
+                ? `${activeSkill.label} · ${activeSkill.detail}`
+                : 'Drag to orbit · Click node'}
+            </span>
+          </div>
+        </WebGLErrorBoundary>
+      ) : (
+        fallbackElement
+      )}
     </div>
   );
 }

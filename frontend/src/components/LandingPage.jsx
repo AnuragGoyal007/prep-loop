@@ -38,7 +38,9 @@ export default function LandingPage() {
   } = useApp();
 
   const landingRef = useRef(null);
-  const [activeSkillNode, setActiveSkillNode] = useState(null);
+  const [selectedSkillId, setSelectedSkillId] = useState(null);
+  const activeSkillNode =
+    HERO_TELEMETRY_NODES.find((item) => item.id === selectedSkillId) || null;
 
   useEffect(() => {
     const mm = gsap.matchMedia();
@@ -204,7 +206,7 @@ export default function LandingPage() {
   }, []);
 
   const handlePillClick = (node) => {
-    setActiveSkillNode((prev) => (prev?.id === node.id ? null : node));
+    setSelectedSkillId((prev) => (prev === node.id ? null : node.id));
   };
 
   return (
@@ -382,19 +384,23 @@ export default function LandingPage() {
                     </div>
                   </div>
                   <div className="loop-focus-pills" role="group" aria-label="Loop modules">
-                    {HERO_TELEMETRY_NODES.map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handlePillClick(item)}
-                        className={`loop-focus-pill is-${item.accent} ${
-                          activeSkillNode?.id === item.id ? 'is-active' : ''
-                        }`}
-                        title={item.meta}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
+                    {HERO_TELEMETRY_NODES.map((item) => {
+                      const isSelected = selectedSkillId === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          aria-pressed={isSelected}
+                          onClick={() => handlePillClick(item)}
+                          className={`loop-focus-pill is-${item.accent} ${
+                            isSelected ? 'is-active' : ''
+                          }`}
+                          title={item.meta}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -402,12 +408,21 @@ export default function LandingPage() {
                   <div className="hero-3d-emblem-glow" aria-hidden="true" />
                   <Suspense
                     fallback={
-                      <div className="hero-3d-skeleton">Loading loop...</div>
+                      <div
+                        className="hero-3d-skeleton"
+                        role="status"
+                        aria-live="polite"
+                        aria-label="Loading 3D Prep Loop emblem"
+                      >
+                        <span className="hero-3d-skeleton-mark" aria-hidden="true">∞</span>
+                        <strong>{activeSkillNode ? activeSkillNode.label : 'Prep Loop'}</strong>
+                        <span>Loading 3D loop...</span>
+                      </div>
                     }
                   >
                     <HeroScene3D
-                      selectedSkillId={activeSkillNode?.id || null}
-                      onSkillSelect={setActiveSkillNode}
+                      selectedSkillId={selectedSkillId}
+                      onSkillSelect={setSelectedSkillId}
                     />
                   </Suspense>
                 </div>
