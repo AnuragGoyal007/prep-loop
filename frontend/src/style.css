@@ -731,7 +731,7 @@ body.theme-dark .theme-toggle:hover { background:#26332D; border-color:var(--ink
 }
 
 .walkthrough-step-item {
-  min-height: 215px;
+  min-height: 265px;
 }
 
 .walkthrough-step-trigger {
@@ -1120,6 +1120,133 @@ body.theme-dark .theme-toggle:hover { background:#26332D; border-color:var(--ink
   color: var(--ink);
 }
 
+.wt-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wt-reset-btn {
+  padding: 4px 10px;
+  font: 600 11px "IBM Plex Mono", monospace;
+  border-radius: 999px;
+}
+.wt-reset-btn:disabled {
+  opacity: 0.42;
+}
+
+.wt-demo-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wt-outcome-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.wt-outcome-btn.is-solved {
+  color: var(--teal);
+}
+.wt-outcome-btn.is-solved.is-selected {
+  background: var(--teal);
+  color: #111815;
+  border-color: var(--teal);
+}
+.landing-screen.is-light .wt-outcome-btn.is-solved.is-selected {
+  color: #fff;
+}
+.wt-outcome-btn.is-missed {
+  color: var(--amber);
+}
+.landing-screen.is-light .wt-outcome-btn.is-missed {
+  color: #805512;
+}
+.wt-outcome-btn.is-missed.is-selected {
+  background: var(--amber);
+  color: #111815;
+  border-color: var(--amber);
+}
+
+.wt-sm2-result-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: rgba(17, 24, 21, 0.56);
+  display: grid;
+  gap: 10px;
+}
+.landing-screen.is-light .wt-sm2-result-card {
+  background: #fbfdfb;
+}
+
+.wt-sm2-result-main {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.wt-result-label {
+  display: block;
+  font: 500 10px "IBM Plex Mono", monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+.wt-result-value,
+.wt-result-date,
+.wt-result-meta {
+  font: 600 13px "IBM Plex Mono", monospace;
+  color: var(--ink);
+}
+.wt-result-value {
+  color: var(--teal);
+  font-size: 15px;
+}
+
+.wt-sm2-compare-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.wt-compare-chip {
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(27, 37, 33, 0.65);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font: 500 10.5px "IBM Plex Mono", monospace;
+  color: var(--ink-soft);
+}
+.landing-screen.is-light .wt-compare-chip {
+  background: var(--surface);
+}
+.wt-compare-chip strong {
+  color: var(--ink);
+  font-size: 11px;
+}
+.wt-compare-chip.is-active.is-teal {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+.wt-compare-chip.is-active.is-amber {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.landing-screen.is-light .wt-compare-chip.is-active.is-amber {
+  color: #805512;
+}
+
 .wt-queue-row {
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -1131,7 +1258,134 @@ body.theme-dark .theme-toggle:hover { background:#26332D; border-color:var(--ink
   gap: 12px;
   flex-wrap: wrap;
 }
-.landing-screen.is-light .wt-queue-row {
+.landing-screen.is-light .wt-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.wt-reset-btn {
+  padding: 4px 10px;
+  font: 600 11px "IBM Plex Mono", monospace;
+  border-radius: 999px;
+}
+.wt-reset-btn:disabled {
+  opacity: 0.42;
+}
+
+.wt-demo-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wt-outcome-btn {
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.wt-outcome-btn.is-solved {
+  color: var(--teal);
+}
+.wt-outcome-btn.is-solved.is-selected {
+  background: var(--teal);
+  color: #111815;
+  border-color: var(--teal);
+}
+.landing-screen.is-light .wt-outcome-btn.is-solved.is-selected {
+  color: #fff;
+}
+.wt-outcome-btn.is-missed {
+  color: var(--amber);
+}
+.landing-screen.is-light .wt-outcome-btn.is-missed {
+  color: #805512;
+}
+.wt-outcome-btn.is-missed.is-selected {
+  background: var(--amber);
+  color: #111815;
+  border-color: var(--amber);
+}
+
+.wt-sm2-result-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: rgba(17, 24, 21, 0.56);
+  display: grid;
+  gap: 10px;
+}
+.landing-screen.is-light .wt-sm2-result-card {
+  background: #fbfdfb;
+}
+
+.wt-sm2-result-main {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.wt-result-label {
+  display: block;
+  font: 500 10px "IBM Plex Mono", monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  margin-bottom: 2px;
+}
+.wt-result-value,
+.wt-result-date,
+.wt-result-meta {
+  font: 600 13px "IBM Plex Mono", monospace;
+  color: var(--ink);
+}
+.wt-result-value {
+  color: var(--teal);
+  font-size: 15px;
+}
+
+.wt-sm2-compare-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+.wt-compare-chip {
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: rgba(27, 37, 33, 0.65);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font: 500 10.5px "IBM Plex Mono", monospace;
+  color: var(--ink-soft);
+}
+.landing-screen.is-light .wt-compare-chip {
+  background: var(--surface);
+}
+.wt-compare-chip strong {
+  color: var(--ink);
+  font-size: 11px;
+}
+.wt-compare-chip.is-active.is-teal {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+.wt-compare-chip.is-active.is-amber {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.landing-screen.is-light .wt-compare-chip.is-active.is-amber {
+  color: #805512;
+}
+
+.wt-queue-row {
   background: #fbfdfb;
 }
 .wt-queue-main {
@@ -1156,7 +1410,7 @@ body.theme-dark .theme-toggle:hover { background:#26332D; border-color:var(--ink
 
 .wt-schedule-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -1168,6 +1422,9 @@ body.theme-dark .theme-toggle:hover { background:#26332D; border-color:var(--ink
   display: flex;
   flex-direction: column;
   gap: 6px;
+  text-align: left;
+  color: var(--ink);
+  transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 .landing-screen.is-light .wt-slot-card {
   background: #fbfdfb;
@@ -1180,8 +1437,26 @@ body.theme-dark .theme-toggle:hover { background:#26332D; border-color:var(--ink
 .landing-screen.is-light .wt-slot-card.is-open {
   background: var(--slate-soft);
 }
+.wt-slot-card.is-selectable:hover {
+  border-color: var(--teal);
+}
+.wt-slot-card.is-selected {
+  border-color: var(--teal);
+  background: rgba(30, 64, 51, 0.45);
+  box-shadow: 0 0 0 2px var(--teal-soft);
+}
+.landing-screen.is-light .wt-slot-card.is-selected {
+  background: var(--teal-soft);
+}
+.wt-slot-card.is-booked-mine {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
 .wt-slot-card.is-mine {
   border-color: rgba(104, 196, 154, 0.35);
+}
+.wt-slot-card.is-booked {
+  opacity: 0.78;
 }
 
 .wt-slot-top,
@@ -1220,11 +1495,13 @@ body.theme-dark .theme-toggle:hover { background:#26332D; border-color:var(--ink
   padding: 2px 7px;
   border-radius: 999px;
 }
-.wt-slot-badge.is-open {
+.wt-slot-badge.is-open,
+.wt-slot-badge.is-selected {
   background: var(--teal);
   color: #111815;
 }
-.landing-screen.is-light .wt-slot-badge.is-open {
+.landing-screen.is-light .wt-slot-badge.is-open,
+.landing-screen.is-light .wt-slot-badge.is-selected {
   color: #fff;
 }
 .wt-slot-badge.is-mine {
@@ -1235,6 +1512,49 @@ body.theme-dark .theme-toggle:hover { background:#26332D; border-color:var(--ink
   background: var(--surface);
   color: var(--ink-soft);
   border: 1px solid var(--line);
+}
+
+.wt-booking-confirm-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 11px 14px;
+  background: rgba(17, 24, 21, 0.58);
+}
+.landing-screen.is-light .wt-booking-confirm-bar {
+  background: #fbfdfb;
+}
+.wt-booking-status-text {
+  display: grid;
+  gap: 2px;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.wt-booking-status-text strong {
+  color: var(--ink);
+  font: 600 13px "IBM Plex Mono", monospace;
+}
+.wt-confirm-btn {
+  background: var(--teal);
+  color: #111815;
+  border-color: var(--teal);
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: 9px;
+}
+.wt-confirm-btn:hover:not(:disabled) {
+  background: #55b388;
+}
+.wt-confirm-btn:disabled {
+  opacity: 0.45;
+}
+.landing-screen.is-light .wt-confirm-btn {
+  color: #fff;
 }
 
 .landing-cta-banner { width:min(1200px, calc(100% - 48px)); margin:20px auto 72px; padding:52px 36px; border-radius:24px; background:linear-gradient(135deg, #162B24 0%, #101614 100%); border:1px solid var(--line); color:#fff; text-align:center; box-shadow:0 24px 60px rgba(0,0,0,.35); }
@@ -1394,6 +1714,8 @@ body.theme-dark .theme-toggle:hover { background:#26332D; border-color:var(--ink
   .hero-3d-emblem { margin:0 auto; width:min(220px, 100%); height:210px; }
   .mock-platform-row { grid-template-columns:1fr; }
   .wt-attempt-metrics { grid-template-columns:1fr; }
+  .wt-sm2-result-main { grid-template-columns:1fr; }
+  .wt-sm2-compare-row { grid-template-columns:1fr; }
   .wt-calendar-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); }
   .wt-schedule-grid { grid-template-columns:1fr; }
   .landing-cta-banner { padding:36px 20px; }

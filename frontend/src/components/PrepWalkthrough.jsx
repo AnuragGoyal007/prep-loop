@@ -1,11 +1,25 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { INITIAL_SAMPLE_DATA, WALKTHROUGH_STEPS } from '../data/walkthroughData';
+import {
+  DEMO_SCHEDULE_SLOTS,
+  DEMO_STARTING_QUESTION,
+  INITIAL_SAMPLE_DATA,
+  WALKTHROUGH_STEPS
+} from '../data/walkthroughData';
+import { addDays, recalculate, today } from '../utils/sm2';
+import {
+  formatDisplayTime,
+  getEndTimeDisplay,
+  slotBooking,
+  weekdayShort
+} from '../utils/scheduler';
 
 gsap.registerPlugin(ScrollTrigger);
 
-function AttemptStepPreview({ data }) {
+function AttemptStepPreview({ data, demoAttemptDate }) {
+  const tomorrowDate = addDays(demoAttemptDate, data.intervalDays);
+
   return (
     <div className="wt-preview-pane is-attempt">
       <div className="wt-pane-head">
@@ -19,8 +33,8 @@ function AttemptStepPreview({ data }) {
       <div className="wt-attempt-card">
         <div className="wt-attempt-top">
           <div className="wt-attempt-badges">
-            <span className="wt-tag-chip">{data.tag}</span>
-            <span className="wt-diff-chip is-easy">{data.difficulty}</span>
+            <span className="tag-pill tag-dsa">{data.tag}</span>
+            <span className={`pill ${data.difficulty}`}>{data.difficulty}</span>
           </div>
           <span className="wt-mono-meta">{data.category}</span>
         </div>
@@ -42,7 +56,7 @@ function AttemptStepPreview({ data }) {
           <div className="wt-metric-cell">
             <span>SM-2 Output</span>
             <strong>
-              EF {data.easeFactor.toFixed(2)} → +{data.intervalDays}d ({data.scheduledDay})
+              Rep {data.repetition} · +{data.intervalDays}d ({tomorrowDate})
             </strong>
           </div>
         </div>
@@ -51,102 +65,387 @@ function AttemptStepPreview({ data }) {
   );
 }
 
-function ReviewQueueStepPreview({ data }) {
-  const { attempt, calendarDays } = data;
+function ReviewQueueStepPreview({
+  demoAttemptDate,
+  sm2Outcome,
+  sm2Result,
+  solvedPreview,
+  missedPreview,
+  onSelectOutcome,
+  onReset
+}) {
+  const activeQuestion = sm2Result || DEMO_STARTING_QUESTION;
+  const activeInterval = activeQuestion.interval;
+  const activeDate = sm2Result
+    ? sm2Result.nextReviewDate
+    : addDays(demoAttemptDate, DEMO_STARTING_QUESTION.interval);
+
+  const calendarDays = useMemo(() => {
+    const baseCounts = [0, 1, 2, 1, 2, 1, 0];
+    return Array.from({ length: 7 }, (_, offset) => {
+      const dateStr = addDays(demoAttemptDate, offset);
+      const dayObj = new Date(`${dateStr}T00:00:00`);
+      const label = offset === 0 ? 'Today' : weekdayShort(dayObj);
+      const isTarget = offset === activeInterval;
+      return {
+        offset,
+        dateStr,
+        label,
+        count: baseCounts[offset] + (isTarget ? 1 : 0),
+        isTarget
+      };
+    });
+  }, [demoAttemptDate, activeInterval]);
 
   return (
-    <div className="wt-preview-pane is-review">
+    <div className="wt-preview-pane is-review" data-demo="sm2-review">
       <div className="wt-pane-head">
         <div>
-          <span className="eyebrow">SM-2 Review Calendar</span>
-          <h4>Scheduled on Your Horizon</h4>
+          <span className="eyebrow">Interactive SM-2 Queue Demo</span>
+          <h4>Try the Next Review Attempt</h4>
         </div>
-        <span className="wt-status-pill is-amber">Due {attempt.scheduledDay}</span>
+        <div className="wt-head-actions">
+          <span
+            className={`wt-status-pill ${
+              sm2Outcome === 'missed'
+                ? 'is-amber'
+                : sm2Outcome === 'solved'
+                  ? 'is-teal'
+                  : 'is-slate'
+            }`}
+          >
+            {sm2Outcome === 'solved'
+              ? `Next: ${activeInterval} days`
+              : sm2Outcome === 'missed'
+                ? `Reset: ${activeInterval} day`
+                : 'Rep 1 · Interval 1d'}
+          </span>
+          <button
+            type="button"
+            className="button secondary-button wt-reset-btn"
+            onClick={onReset}
+            disabled={!sm2Outcome}
+            aria-label="Reset Smart Review Queue demo"
+          >
+            Reset
+          </button>
+        </div>
       </div>
 
+      {/* Starting question state + interactive Solved / Missed actions */}
+      <div className="wt-queue-row is-interactive">
+        <div className="wt-queue-main">
+          <div className="wt-queue-title-line">
+            <strong>{DEMO_STARTING_QUESTION.topic}</strong>
+            <span className="tag-pill tag-dsa">{DEMO_STARTING_QUESTION.tag}</span>
+            <span className={`pill ${DEMO_STARTING_QUESTION.difficulty}`}>
+              {DEMO_STARTING_QUESTION.difficulty}
+            </span>
+          </div>
+          <span className="wt-mono-meta">
+            Start: Rep {DEMO_STARTING_QUESTION.repetition} · Interval{' '}
+            {DEMO_STARTING_QUESTION.interval}d · EF{' '}
+            {DEMO_STARTING_QUESTION.easeFactor.toFixed(2)} · Attempt {demoAttemptDate}
+          </span>
+        </div>
+
+        <div className="wt-demo-actions" role="group" aria-label="Simulate review outcome">
+          <button
+            type="button"
+            className={`button secondary-button wt-outcome-btn is-solved ${
+              sm2Outcome === 'solved' ? 'is-selected' : ''
+            }`}
+            aria-pressed={sm2Outcome === 'solved'}
+            onClick={() => onSelectOutcome('solved')}
+          >
+            ✓ Solved
+          </button>
+          <button
+            type="button"
+            className={`button secondary-button wt-outcome-btn is-missed ${
+              sm2Outcome === 'missed' ? 'is-selected' : ''
+            }`}
+            aria-pressed={sm2Outcome === 'missed'}
+            onClick={() => onSelectOutcome('missed')}
+          >
+            ✗ Missed
+          </button>
+        </div>
+      </div>
+
+      {/* Resulting Next Review Date & Interval Comparison */}
+      <div className="wt-sm2-result-card" aria-live="polite">
+        <div className="wt-sm2-result-main">
+          <div>
+            <span className="wt-result-label">Resulting Schedule</span>
+            <strong className="wt-result-value" data-testid="sm2-interval-output">
+              {activeInterval} {activeInterval === 1 ? 'day' : 'days'}
+            </strong>
+          </div>
+          <div>
+            <span className="wt-result-label">Next Review Date</span>
+            <strong className="wt-result-date" data-testid="sm2-date-output">
+              {activeDate}
+            </strong>
+          </div>
+          <div>
+            <span className="wt-result-label">SM-2 State</span>
+            <strong className="wt-result-meta">
+              Rep {activeQuestion.repetition} · EF{' '}
+              {Number(activeQuestion.easeFactor).toFixed(2)}
+            </strong>
+          </div>
+        </div>
+
+        <div className="wt-sm2-compare-row">
+          <div
+            className={`wt-compare-chip ${sm2Outcome === 'solved' ? 'is-active is-teal' : ''}`}
+          >
+            <span>Solved path</span>
+            <strong>
+              {solvedPreview.interval} days ({solvedPreview.nextReviewDate})
+            </strong>
+          </div>
+          <div
+            className={`wt-compare-chip ${sm2Outcome === 'missed' ? 'is-active is-amber' : ''}`}
+          >
+            <span>Missed path</span>
+            <strong>
+              {missedPreview.interval} day ({missedPreview.nextReviewDate})
+            </strong>
+          </div>
+        </div>
+      </div>
+
+      {/* Live 7-Day Review Calendar reflecting recalculate() */}
       <div className="wt-calendar-grid" aria-label="Weekly SM-2 review calendar">
         {calendarDays.map((col) => (
           <div
-            key={col.day}
+            key={col.dateStr}
             className={`wt-cal-day ${col.isTarget ? 'is-target-day' : ''}`}
           >
-            <span className="wt-cal-name">{col.day}</span>
+            <span className="wt-cal-name">{col.label}</span>
             <strong className="wt-cal-count">{col.count}</strong>
             <span className="wt-cal-tag">
-              {col.isTarget ? attempt.topic : col.count > 0 ? `${col.count} due` : '—'}
+              {col.isTarget
+                ? `${DEMO_STARTING_QUESTION.topic} (${activeInterval}d)`
+                : col.count > 0
+                  ? `${col.count} due`
+                  : '—'}
             </span>
           </div>
         ))}
       </div>
-
-      <div className="wt-queue-row">
-        <div className="wt-queue-main">
-          <div className="wt-queue-title-line">
-            <strong>{attempt.topic}</strong>
-            <span className="wt-tag-chip">{attempt.tag}</span>
-            <span className="wt-diff-chip is-easy">{attempt.difficulty}</span>
-          </div>
-          <span className="wt-mono-meta">
-            Last: {attempt.timeTaken}m · Interval: {attempt.intervalDays}d · EF{' '}
-            {attempt.easeFactor.toFixed(2)}
-          </span>
-        </div>
-        <span className="wt-queue-date-pill">{attempt.scheduledDay} (+{attempt.intervalDays}d)</span>
-      </div>
     </div>
   );
 }
 
-function PeerMocksStepPreview({ data }) {
-  const { scheduleSlots } = data;
+function PeerMocksStepPreview({
+  slots,
+  selectedSlotId,
+  demoBookings,
+  onSelectSlot,
+  onConfirmBooking,
+  onReset
+}) {
+  const selectedSlot = slots.find((s) => s.id === selectedSlotId) || null;
+  const selectedSlotBooking = selectedSlot
+    ? slotBooking(demoBookings, selectedSlot.id)
+    : null;
+  const activeDemoBookings = demoBookings.filter((b) => b.status !== 'cancelled');
+  const latestBookedSlot =
+    activeDemoBookings.length > 0
+      ? slots.find((s) => s.id === activeDemoBookings[activeDemoBookings.length - 1].slotId)
+      : null;
 
   return (
-    <div className="wt-preview-pane is-mocks">
+    <div className="wt-preview-pane is-mocks" data-demo="peer-mocks">
       <div className="wt-pane-head">
         <div>
-          <span className="eyebrow">Weekly Peer Availability</span>
-          <h4>Find an Interview Slot</h4>
+          <span className="eyebrow">Interactive Weekly Schedule Demo</span>
+          <h4>Select & Confirm a Peer Slot</h4>
         </div>
-        <span className="wt-status-pill is-slate">1 open slot</span>
+        <div className="wt-head-actions">
+          <span className="wt-status-pill is-slate">
+            {activeDemoBookings.length > 0
+              ? `${activeDemoBookings.length} Booked (Demo)`
+              : 'Sample Grid'}
+          </span>
+          <button
+            type="button"
+            className="button secondary-button wt-reset-btn"
+            onClick={onReset}
+            disabled={!selectedSlotId && activeDemoBookings.length === 0}
+            aria-label="Reset Peer Mock Sessions demo"
+          >
+            Reset
+          </button>
+        </div>
       </div>
 
       <div className="wt-schedule-grid" aria-label="Sample weekly peer schedule">
-        {scheduleSlots.map((slot) => (
-          <div
-            key={slot.id}
-            className={`wt-slot-card is-${slot.status}`}
-          >
-            <div className="wt-slot-top">
-              <span className="wt-slot-day">{slot.day}</span>
-              <span className="wt-slot-dur">{slot.duration}m</span>
+        {slots.map((slot) => {
+          const booking = slotBooking(demoBookings, slot.id);
+          const isBooked = Boolean(slot.isBooked || booking);
+          const isBookedByVisitor = Boolean(booking);
+          const isOpen = !slot.isMine && !isBooked;
+          const isSelected = selectedSlotId === slot.id && isOpen;
+          const displayTime = formatDisplayTime(slot.time);
+
+          if (isOpen) {
+            return (
+              <button
+                key={slot.id}
+                type="button"
+                className={`wt-slot-card is-open is-selectable ${
+                  isSelected ? 'is-selected' : ''
+                }`}
+                aria-pressed={isSelected}
+                onClick={() => onSelectSlot(slot.id)}
+              >
+                <div className="wt-slot-top">
+                  <span className="wt-slot-day">{slot.day}</span>
+                  <span className="slot-duration-pill">{slot.duration}m</span>
+                </div>
+                <strong className="wt-slot-time">{displayTime}</strong>
+                <span className="wt-slot-topic">{slot.topic}</span>
+                <div className="wt-slot-footer">
+                  <span className="wt-slot-host">Host: {slot.hostName}</span>
+                  <span className={`wt-slot-badge ${isSelected ? 'is-selected' : 'is-open'}`}>
+                    {isSelected ? 'Selected' : 'Available'}
+                  </span>
+                </div>
+              </button>
+            );
+          }
+
+          return (
+            <div
+              key={slot.id}
+              className={`wt-slot-card ${
+                slot.isMine
+                  ? 'is-mine'
+                  : isBookedByVisitor
+                    ? 'is-booked-mine'
+                    : 'is-booked'
+              }`}
+            >
+              <div className="wt-slot-top">
+                <span className="wt-slot-day">{slot.day}</span>
+                <span className="slot-duration-pill">{slot.duration}m</span>
+              </div>
+              <strong className="wt-slot-time">{displayTime}</strong>
+              <span className="wt-slot-topic">{slot.topic}</span>
+              <div className="wt-slot-footer">
+                <span className="wt-slot-host">
+                  {slot.isMine
+                    ? 'Your offer'
+                    : `w/ ${slot.hostName}`}
+                </span>
+                <span
+                  className={
+                    slot.isMine
+                      ? 'slot-badge-mine'
+                      : isBookedByVisitor
+                        ? 'slot-badge-booked'
+                        : 'wt-slot-badge is-booked'
+                  }
+                >
+                  {slot.isMine ? 'Your slot' : 'Booked'}
+                </span>
+              </div>
             </div>
-            <strong className="wt-slot-time">{slot.time}</strong>
-            <span className="wt-slot-topic">{slot.topic}</span>
-            <div className="wt-slot-footer">
-              <span className="wt-slot-host">Host: {slot.host}</span>
-              <span className={`wt-slot-badge is-${slot.status}`}>
-                {slot.status === 'open'
-                  ? 'Available'
-                  : slot.status === 'mine'
-                    ? 'Your slot'
-                    : 'Booked'}
-              </span>
-            </div>
-          </div>
-        ))}
+          );
+        })}
+      </div>
+
+      {/* Local-only confirmation & booked summary bar */}
+      <div className="wt-booking-confirm-bar" aria-live="polite">
+        <div className="wt-booking-status-text">
+          {selectedSlot && !selectedSlotBooking ? (
+            <>
+              <span className="wt-result-label">Ready to Confirm (Local Demo)</span>
+              <strong>
+                {selectedSlot.day} · {formatDisplayTime(selectedSlot.time)}–
+                {getEndTimeDisplay(selectedSlot.time, selectedSlot.duration)} with{' '}
+                {selectedSlot.hostName}
+              </strong>
+            </>
+          ) : latestBookedSlot ? (
+            <>
+              <span className="wt-result-label">Demo Booking Confirmed</span>
+              <strong data-testid="mock-booked-summary">
+                {latestBookedSlot.day} · {formatDisplayTime(latestBookedSlot.time)} · Booked
+              </strong>
+            </>
+          ) : (
+            <>
+              <span className="wt-result-label">No API or account writes</span>
+              <span>Select an available slot above, then confirm your practice booking.</span>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          className="button wt-confirm-btn"
+          disabled={!selectedSlot || Boolean(selectedSlotBooking)}
+          onClick={onConfirmBooking}
+        >
+          {selectedSlotBooking ? 'Booked' : 'Confirm booking'}
+        </button>
       </div>
     </div>
   );
 }
 
-function StepPreviewContent({ stepId, data }) {
+function StepPreviewContent({
+  stepId,
+  demoAttemptDate,
+  sm2Outcome,
+  sm2Result,
+  solvedPreview,
+  missedPreview,
+  onSelectSm2Outcome,
+  onResetSm2,
+  scheduleSlots,
+  selectedSlotId,
+  demoBookings,
+  onSelectSlot,
+  onConfirmBooking,
+  onResetMocks
+}) {
   if (stepId === 'log-attempt') {
-    return <AttemptStepPreview data={data.attempt} />;
+    return (
+      <AttemptStepPreview
+        data={INITIAL_SAMPLE_DATA.attempt}
+        demoAttemptDate={demoAttemptDate}
+      />
+    );
   }
   if (stepId === 'review-queue') {
-    return <ReviewQueueStepPreview data={data} />;
+    return (
+      <ReviewQueueStepPreview
+        demoAttemptDate={demoAttemptDate}
+        sm2Outcome={sm2Outcome}
+        sm2Result={sm2Result}
+        solvedPreview={solvedPreview}
+        missedPreview={missedPreview}
+        onSelectOutcome={onSelectSm2Outcome}
+        onReset={onResetSm2}
+      />
+    );
   }
-  return <PeerMocksStepPreview data={data} />;
+  return (
+    <PeerMocksStepPreview
+      slots={scheduleSlots}
+      selectedSlotId={selectedSlotId}
+      demoBookings={demoBookings}
+      onSelectSlot={onSelectSlot}
+      onConfirmBooking={onConfirmBooking}
+      onReset={onResetMocks}
+    />
+  );
 }
 
 export default function PrepWalkthrough() {
@@ -155,12 +454,91 @@ export default function PrepWalkthrough() {
   const stepRefs = useRef([]);
   const previewBodyRef = useRef(null);
   const programmaticUntilRef = useRef(0);
+  const programmaticTargetRef = useRef(null);
 
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return false;
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
+
+  // Local-only interactive demo state (never calls backend or writes to user account)
+  const demoAttemptDate = useMemo(() => today(), []);
+  const [sm2Outcome, setSm2Outcome] = useState(null); // null | 'solved' | 'missed'
+
+  const solvedPreview = useMemo(
+    () =>
+      recalculate(
+        DEMO_STARTING_QUESTION,
+        true,
+        DEMO_STARTING_QUESTION.timeTaken,
+        demoAttemptDate
+      ),
+    [demoAttemptDate]
+  );
+
+  const missedPreview = useMemo(
+    () =>
+      recalculate(
+        DEMO_STARTING_QUESTION,
+        false,
+        DEMO_STARTING_QUESTION.timeTaken,
+        demoAttemptDate
+      ),
+    [demoAttemptDate]
+  );
+
+  const [sm2Result, setSm2Result] = useState(null);
+
+  const handleSelectSm2Outcome = (outcome) => {
+    const isCorrect = outcome === 'solved';
+    const next = recalculate(
+      DEMO_STARTING_QUESTION,
+      isCorrect,
+      DEMO_STARTING_QUESTION.timeTaken,
+      demoAttemptDate
+    );
+    setSm2Outcome(outcome);
+    setSm2Result(next);
+  };
+
+  const handleResetSm2 = () => {
+    setSm2Outcome(null);
+    setSm2Result(null);
+  };
+
+  // Peer Mock Sessions local-only demo state
+  const [selectedSlotId, setSelectedSlotId] = useState(null);
+  const [demoBookings, setDemoBookings] = useState([]);
+
+  const handleSelectSlot = (slotId) => {
+    const alreadyBooked = slotBooking(demoBookings, slotId);
+    if (alreadyBooked) return;
+    setSelectedSlotId((prev) => (prev === slotId ? null : slotId));
+  };
+
+  const handleConfirmBooking = () => {
+    if (!selectedSlotId) return;
+    const slot = DEMO_SCHEDULE_SLOTS.find((s) => s.id === selectedSlotId);
+    if (!slot || slot.isMine || slot.isBooked || slotBooking(demoBookings, slot.id)) {
+      return;
+    }
+
+    const newDemoBooking = {
+      id: `demo-booking-${slot.id}`,
+      slotId: slot.id,
+      requesterName: 'You (Demo)',
+      status: 'confirmed'
+    };
+
+    setDemoBookings((prev) => [...prev, newDemoBooking]);
+    setSelectedSlotId(null);
+  };
+
+  const handleResetMocks = () => {
+    setSelectedSlotId(null);
+    setDemoBookings([]);
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return undefined;
@@ -205,11 +583,19 @@ export default function PrepWalkthrough() {
             end: 'bottom 52%',
             invalidateOnRefresh: true,
             onEnter: () => {
-              if (performance.now() < programmaticUntilRef.current) return;
+              if (performance.now() < programmaticUntilRef.current) {
+                if (programmaticTargetRef.current !== index) return;
+                programmaticUntilRef.current = 0;
+                programmaticTargetRef.current = null;
+              }
               setActiveStepIndex(index);
             },
             onEnterBack: () => {
-              if (performance.now() < programmaticUntilRef.current) return;
+              if (performance.now() < programmaticUntilRef.current) {
+                if (programmaticTargetRef.current !== index) return;
+                programmaticUntilRef.current = 0;
+                programmaticTargetRef.current = null;
+              }
               setActiveStepIndex(index);
             }
           });
@@ -242,12 +628,26 @@ export default function PrepWalkthrough() {
     return () => tween.kill();
   }, [activeStepIndex, reducedMotion]);
 
+  useEffect(() => {
+    const cancelLock = () => {
+      programmaticUntilRef.current = 0;
+      programmaticTargetRef.current = null;
+    };
+    window.addEventListener('wheel', cancelLock, { passive: true });
+    window.addEventListener('touchmove', cancelLock, { passive: true });
+    return () => {
+      window.removeEventListener('wheel', cancelLock);
+      window.removeEventListener('touchmove', cancelLock);
+    };
+  }, []);
+
   const selectStep = (index, { focusTarget = null, scrollStep = false } = {}) => {
     const clamped = Math.max(0, Math.min(WALKTHROUGH_STEPS.length - 1, index));
 
     const stepContainer = stepRefs.current[clamped];
     if (scrollStep && stepContainer) {
-      programmaticUntilRef.current = performance.now() + (reducedMotion ? 50 : 750);
+      programmaticTargetRef.current = clamped;
+      programmaticUntilRef.current = performance.now() + (reducedMotion ? 80 : 1400);
     }
     setActiveStepIndex(clamped);
 
@@ -285,6 +685,22 @@ export default function PrepWalkthrough() {
 
   const activeStep = WALKTHROUGH_STEPS[activeStepIndex] || WALKTHROUGH_STEPS[0];
 
+  const sharedDemoProps = {
+    demoAttemptDate,
+    sm2Outcome,
+    sm2Result,
+    solvedPreview,
+    missedPreview,
+    onSelectSm2Outcome: handleSelectSm2Outcome,
+    onResetSm2: handleResetSm2,
+    scheduleSlots: DEMO_SCHEDULE_SLOTS,
+    selectedSlotId,
+    demoBookings,
+    onSelectSlot: handleSelectSlot,
+    onConfirmBooking: handleConfirmBooking,
+    onResetMocks: handleResetMocks
+  };
+
   return (
     <section
       id="how-it-works"
@@ -296,7 +712,7 @@ export default function PrepWalkthrough() {
         <p className="eyebrow">Workflow</p>
         <h2 id="walkthrough-heading">How Prep Loop Powers Your Prep</h2>
         <p className="section-lead">
-          Scroll through the loop or use the step controls to follow one problem from capture to peer mock practice.
+          Scroll through the loop or try the interactive SM-2 review and peer booking demos directly below.
         </p>
       </div>
 
@@ -373,7 +789,7 @@ export default function PrepWalkthrough() {
                   id={`walkthrough-inline-${step.id}`}
                   className="walkthrough-inline-preview"
                 >
-                  <StepPreviewContent stepId={step.id} data={INITIAL_SAMPLE_DATA} />
+                  <StepPreviewContent stepId={step.id} {...sharedDemoProps} />
                 </div>
               </li>
             );
@@ -414,7 +830,7 @@ export default function PrepWalkthrough() {
                       activeStepIndex === idx ? 'is-active' : ''
                     }`}
                   >
-                    <StepPreviewContent stepId={step.id} data={INITIAL_SAMPLE_DATA} />
+                    <StepPreviewContent stepId={step.id} {...sharedDemoProps} />
                   </div>
                 ))}
               </div>
@@ -424,7 +840,7 @@ export default function PrepWalkthrough() {
                 id={`walkthrough-preview-${activeStep.id}`}
                 className="walkthrough-preview-body"
               >
-                <StepPreviewContent stepId={activeStep.id} data={INITIAL_SAMPLE_DATA} />
+                <StepPreviewContent stepId={activeStep.id} {...sharedDemoProps} />
               </div>
             )}
           </div>
