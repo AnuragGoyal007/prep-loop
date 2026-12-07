@@ -16,8 +16,8 @@ export const WALKTHROUGH_STEPS = [
     eyebrow: 'Step 02 · Retain',
     accent: 'amber',
     description:
-      'Let SM-2 schedule that exact problem on your review calendar right before your brain forgets the pattern.',
-    summary: 'Two Sum · Scheduled Tue (+1d)'
+      'Simulate your next attempt on a question with repetition 1, interval 1 — compare how Solved (6d) and Missed (1d) reschedule the review.',
+    summary: 'Try Solved vs Missed · SM-2'
   },
   {
     id: 'peer-mocks',
@@ -26,8 +26,64 @@ export const WALKTHROUGH_STEPS = [
     eyebrow: 'Step 03 · Practice',
     accent: 'slate',
     description:
-      'Pick an available interview slot on the weekly schedule, run a timed mock session, and exchange structured rubric feedback.',
-    summary: 'Wed 7:00 PM · Available Slot'
+      'Select an available peer slot on the weekly schedule and confirm a mock session locally without touching any real account.',
+    summary: 'Try booking a peer slot'
+  }
+];
+
+export const DEMO_STARTING_QUESTION = {
+  id: 'demo-two-sum',
+  topic: 'Two Sum',
+  category: 'Arrays & Hashing',
+  tag: 'DSA',
+  difficulty: 'easy',
+  easeFactor: 2.6,
+  interval: 1,
+  repetition: 1,
+  timeTaken: 18
+};
+
+export const DEMO_SCHEDULE_SLOTS = [
+  {
+    id: 'demo-slot-mon',
+    day: 'Mon',
+    time: '17:00',
+    duration: 45,
+    hostName: 'You',
+    topic: 'Arrays & Two Pointers',
+    isMine: true,
+    isBooked: false
+  },
+  {
+    id: 'demo-slot-wed',
+    day: 'Wed',
+    time: '19:00',
+    duration: 60,
+    hostName: 'Aarav M.',
+    topic: 'Two Sum → K-Sum & Hashing',
+    isMine: false,
+    isBooked: false
+  },
+  {
+    id: 'demo-slot-thu',
+    day: 'Thu',
+    time: '18:30',
+    duration: 45,
+    hostName: 'Neha K.',
+    topic: 'Sliding Window & Trees',
+    isMine: false,
+    isBooked: false
+  },
+  {
+    id: 'demo-slot-fri',
+    day: 'Fri',
+    time: '20:00',
+    duration: 45,
+    hostName: 'Riya S.',
+    topic: 'Graph BFS & Topo Sort',
+    isMine: false,
+    isBooked: true,
+    bookedWith: 'Karan P.'
   }
 ];
 
@@ -41,49 +97,6 @@ export const INITIAL_SAMPLE_DATA = {
     outcome: 'solved',
     easeFactor: 2.6,
     intervalDays: 1,
-    scheduledDay: 'Tue'
-  },
-  calendarDays: [
-    { day: 'Mon', count: 1, items: ['Valid Anagram'] },
-    {
-      day: 'Tue',
-      count: 3,
-      items: ['Two Sum', 'Binary Search', 'Deadlocks'],
-      isTarget: true
-    },
-    { day: 'Wed', count: 2, items: ['3Sum', 'ACID Txns'] },
-    { day: 'Thu', count: 1, items: ['LRU Cache'] },
-    { day: 'Fri', count: 2, items: ['Merge Intervals', 'TCP Handshake'] },
-    { day: 'Sat', count: 1, items: ['Top K Frequent'] },
-    { day: 'Sun', count: 0, items: [] }
-  ],
-  scheduleSlots: [
-    {
-      id: 'slot-mon',
-      day: 'Mon',
-      time: '5:00 PM',
-      duration: 45,
-      host: 'You',
-      topic: 'Arrays & Two Pointers',
-      status: 'mine'
-    },
-    {
-      id: 'slot-wed',
-      day: 'Wed',
-      time: '7:00 PM',
-      duration: 60,
-      host: 'Aarav M.',
-      topic: 'Two Sum → K-Sum & Hashing',
-      status: 'open'
-    },
-    {
-      id: 'slot-fri',
-      day: 'Fri',
-      time: '8:00 PM',
-      duration: 45,
-      host: 'Riya S.',
-      topic: 'Trees & BFS',
-      status: 'booked'
-    }
-  ]
+    repetition: 1
+  }
 };
