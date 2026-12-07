@@ -27,6 +27,12 @@ const HORIZON_PREVIEW_BARS = [
 
 const GFG_HEATMAP_LEVELS = [1, 2, 1, 3, 2, 4, 3];
 
+const RUBRIC_PREVIEW_METRICS = [
+  { id: 'communication', label: 'Communication', score: 4, max: 5 },
+  { id: 'problem-solving', label: 'Problem Solving', score: 5, max: 5 },
+  { id: 'code-quality', label: 'Code Quality', score: 4, max: 5 }
+];
+
 export default function LandingPage() {
   const {
     currentUser,
@@ -147,6 +153,80 @@ export default function LandingPage() {
             once: true
           }
         });
+
+        const conflictIllus = landingRef.current?.querySelector('.feature-illustration.is-conflict');
+        if (conflictIllus) {
+          const conflictTl = gsap.timeline({
+            defaults: { ease: 'power2.out' },
+            scrollTrigger: {
+              trigger: conflictIllus,
+              start: 'top 88%',
+              once: true
+            }
+          });
+
+          conflictTl
+            .from(conflictIllus.querySelectorAll('.conflict-slot-bar'), {
+              scaleX: 0.25,
+              opacity: 0,
+              transformOrigin: 'left center',
+              duration: 0.36,
+              stagger: 0.1,
+              clearProps: 'transform,opacity'
+            })
+            .from(
+              conflictIllus.querySelector('.conflict-overlap-zone'),
+              {
+                opacity: 0,
+                duration: 0.26,
+                clearProps: 'opacity'
+              },
+              '-=0.12'
+            )
+            .from(
+              conflictIllus.querySelectorAll('.conflict-bracket-grid, .conflict-overlap-callout'),
+              {
+                y: 5,
+                opacity: 0,
+                duration: 0.26,
+                stagger: 0.05,
+                clearProps: 'transform,opacity'
+              },
+              '-=0.18'
+            );
+        }
+
+        const rubricIllus = landingRef.current?.querySelector('.feature-illustration.is-rubric');
+        if (rubricIllus) {
+          const rubricTl = gsap.timeline({
+            defaults: { ease: 'power2.out' },
+            scrollTrigger: {
+              trigger: rubricIllus,
+              start: 'top 88%',
+              once: true
+            }
+          });
+
+          rubricTl
+            .from(rubricIllus.querySelectorAll('.rubric-meter-fill'), {
+              scaleX: 0,
+              transformOrigin: 'left center',
+              duration: 0.42,
+              stagger: 0.09,
+              clearProps: 'transform'
+            })
+            .from(
+              rubricIllus.querySelectorAll('.rubric-score'),
+              {
+                opacity: 0,
+                x: -4,
+                duration: 0.25,
+                stagger: 0.09,
+                clearProps: 'transform,opacity'
+              },
+              0.1
+            );
+        }
 
         gsap.from('.landing-cta-banner', {
           y: 24,
@@ -546,6 +626,50 @@ export default function LandingPage() {
             <div className="feature-icon-bubble slate">🤝</div>
             <h3>Conflict-Free Peer Mocks</h3>
             <p>Coordinate 1-on-1 mock interviews on a weekly 7-day availability grid. Mathematical interval checking prevents double-bookings, self-bookings, and schedule collisions.</p>
+
+            <div
+              className="feature-illustration is-conflict"
+              aria-label="Schedule collision example: 6:00–7:00 PM and 6:30–7:30 PM share a 30 min overlap"
+            >
+              <div className="illustration-head">
+                <span className="illustration-eyebrow">Interval Check</span>
+                <span className="conflict-status-badge">
+                  <span aria-hidden="true">⚠</span> Conflict
+                </span>
+              </div>
+
+              <div className="conflict-timeline">
+                <div className="conflict-ruler" aria-hidden="true">
+                  <span className="ruler-tick is-start">6:00</span>
+                  <span className="ruler-tick is-t33">6:30</span>
+                  <span className="ruler-tick is-t66">7:00</span>
+                  <span className="ruler-tick is-end">7:30</span>
+                </div>
+
+                <div className="conflict-tracks">
+                  <div className="conflict-overlap-zone" aria-hidden="true" />
+                  <div className="conflict-slot-bar is-slot-a">
+                    <span className="slot-marker is-solid" aria-hidden="true" />
+                    <span className="conflict-slot-time">6:00–7:00 PM</span>
+                  </div>
+                  <div className="conflict-slot-bar is-slot-b">
+                    <span className="conflict-slot-time">6:30–7:30 PM</span>
+                    <span className="slot-marker is-hollow" aria-hidden="true" />
+                  </div>
+                </div>
+
+                <div className="conflict-bracket-grid" aria-hidden="true">
+                  <div className="conflict-bracket" />
+                </div>
+
+                <div className="conflict-overlap-callout">
+                  <span className="conflict-overlap-pill">
+                    <span aria-hidden="true">⊘</span> 30 min overlap
+                  </span>
+                </div>
+              </div>
+            </div>
+
             <div className="feature-tag">Interval Overlap Protection</div>
           </div>
 
@@ -560,6 +684,42 @@ export default function LandingPage() {
             <div className="feature-icon-bubble purple">📝</div>
             <h3>Structured Evaluation Rubrics</h3>
             <p>Post-session peer feedback across Communication, Problem Solving, and Code Quality metrics with reflections to track interviewing growth over time.</p>
+
+            <div
+              className="feature-illustration is-rubric"
+              aria-label="Sample peer assessment: Communication 4 out of 5, Problem Solving 5 out of 5, Code Quality 4 out of 5"
+            >
+              <div className="illustration-head">
+                <span className="illustration-eyebrow">Peer Assessment</span>
+                <span className="rubric-avg-badge">Avg 4.3/5</span>
+              </div>
+
+              <div className="rubric-rows">
+                {RUBRIC_PREVIEW_METRICS.map((metric) => (
+                  <div key={metric.id} className="rubric-row">
+                    <span className="rubric-label">{metric.label}</span>
+                    <div className="rubric-meter-wrap">
+                      <div className="rubric-meter-track" aria-hidden="true">
+                        <div
+                          className="rubric-meter-fill"
+                          style={{ width: `${(metric.score / metric.max) * 100}%` }}
+                        />
+                        <div className="rubric-meter-ticks">
+                          <span />
+                          <span />
+                          <span />
+                          <span />
+                        </div>
+                      </div>
+                      <span className="rubric-score">
+                        {metric.score}/{metric.max}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
             <div className="feature-tag">Peer Feedback System</div>
           </div>
         </div>
