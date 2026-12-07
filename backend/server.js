@@ -32,6 +32,11 @@ app.use('/api/questions', require('./routes/questionRoutes'));
 app.use('/api/scheduler', require('./routes/schedulerRoutes'));
 app.use('/api/sheets', require('./routes/sheetRoutes'));
 
+// Return JSON 404 for unmatched API routes rather than falling through to SPA HTML
+app.use('/api', (req, res) => {
+  res.status(404).json({ success: false, error: 'API route not found' });
+});
+
 // Serve Static Frontend files (Serves dist/ if compiled, else frontend/)
 const frontendDist = path.join(__dirname, '../frontend/dist');
 const frontendDir = fs.existsSync(frontendDist) ? frontendDist : path.join(__dirname, '../frontend');

@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node backend/server.js",
     "dev": "node --watch backend/server.js",
-    "build": "npm --prefix frontend run build",
+    "build": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('frontend/node_modules/.bin/vite'))cp.execSync('npm --prefix frontend install --include=dev --no-audit --no-fund',{stdio:'inherit'});cp.execSync('npm --prefix frontend run build',{stdio:'inherit'})\"",
     "client:dev": "npm --prefix frontend run dev",
     "seed": "node backend/seeder.js",
     "reset-db": "node backend/resetDB.js",

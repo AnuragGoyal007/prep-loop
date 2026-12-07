@@ -1,5 +1,8 @@
 {
   "version": 2,
+  "installCommand": "npm install && npm --prefix frontend install --include=dev",
+  "buildCommand": "npm run build",
+  "outputDirectory": "frontend/dist",
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -7,7 +10,7 @@
     },
     {
       "source": "/(.*)",
-      "destination": "/frontend/$1"
+      "destination": "/index.html"
     }
   ]
 }
