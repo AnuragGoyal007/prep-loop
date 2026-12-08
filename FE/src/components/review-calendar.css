@@ -1,0 +1,47 @@
+.review-calendar {
+  --paper: #efebdf;
+  --print: #263e33;
+  color: var(--print);
+  background: var(--paper);
+  min-width: 0;
+  border-radius: 12px;
+  border: 1px solid #a9af9e;
+  overflow: hidden;
+  box-shadow: 0 16px 38px -28px #162d21;
+}
+.review-calendar-title, .review-calendar-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px clamp(14px, 3vw, 26px);
+}
+.review-calendar-title h2, .review-calendar-controls strong, .review-calendar-paper strong {
+  font: 500 clamp(20px, 2.1vw, 29px)/1.12 "Fraunces", Georgia, serif;
+  letter-spacing: -.025em;
+  margin: 0;
+}
+.review-calendar-title span, .review-calendar-controls span, .review-calendar-paper span {
+  font: 600 11px/1.4 "IBM Plex Mono", monospace;
+  letter-spacing: .04em;
+}
+.review-calendar-title { border-bottom: 1px solid #c5c6b8; }
+.review-calendar-stage { position: relative; width: 100%; aspect-ratio: 1.68; }
+.review-calendar-stage canvas { display: block; }
+.review-calendar-controls { background: #faf8ef; border-top: 1px solid #c5c6b8; }
+.review-calendar-controls span, .review-calendar-controls strong { display: block; }
+.review-calendar-controls span { margin-bottom: 4px; }
+.review-calendar-controls button {
+  cursor: pointer; min-height: 44px; padding: 0 14px;
+  border: 1px solid #829285; border-radius: 5px;
+  background: transparent; color: var(--print); font: 600 14px/1 system-ui;
+}
+.review-calendar-controls button:hover { border-color: #263e33; box-shadow: inset 0 -2px #bb8c35; }
+.review-calendar-controls button:focus-visible { outline: 3px solid #906016; outline-offset: 2px; }
+.review-calendar-paper { height: 100%; display: grid; gap: 16px; align-content: center; justify-items: center; }
+.review-calendar-paper div { display: flex; gap: 3px; }
+.review-calendar-paper span { padding: 8px 5px; border-bottom: 3px solid #687d6c; }
+.review-calendar-paper .selected { background: #edc26c; }
+@media (max-width: 400px) {
+  .review-calendar-controls { flex-wrap: wrap; }
+}
