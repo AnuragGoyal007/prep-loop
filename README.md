@@ -9,7 +9,15 @@
 [![JWT Auth](https://img.shields.io/badge/JWT-Protected-blue?style=flat&logo=jsonwebtokens)](https://jwt.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Prep Loop is an engineering-grade interview preparation and peer practice tracker designed for computer science students and software engineering candidates. Built as a full-stack application (Phase 2), it unifies **SuperMemo SM-2 Spaced Repetition** for algorithmic retention, **takeUforward (Striver's) Core CS Sheets** for fundamental subjects, **Conflict-Free Peer Mock Interview Scheduling**, and **Live LeetCode & GeeksforGeeks REST Analytics** into a responsive web application powered by **Express.js**, **MongoDB Atlas**, and **Vercel Serverless**.
+Prep Loop is an engineering-grade interview preparation and peer practice tracker designed for computer science students and software engineering candidates. Built as a full-stack application (Phase 2), it unifies **SuperMemo SM-2 Spaced Repetition** for algorithmic retention, **takeUforward (Striver's) Core CS Sheets** for fundamental subjects, **Conflict-Free Peer Mock Interview Scheduling**, and **Live LeetCode & GeeksforGeeks REST Analytics** into a responsive web application powered by **React 19 + Vite**, **Express.js**, **MongoDB Atlas**, and **Vercel Serverless**.
+
+---
+
+## 📂 Evaluation Folder Structure
+
+- **`CE1/`** — First Continuous Evaluation: Vanilla HTML/CSS/JS workspace (`CE1/frontend/`) paired with its Express storage API (`CE1/backend/`).
+- **`CE2/`** — MVC Backend Project: Modular Express 5 + MongoDB Atlas REST API (`models/`, `controllers/`, `routes/`, `middleware/`, `config/`, `utils/`, `server.js`, `seeder.js`, `resetDB.js`, `testSuite.js`).
+- **`FE/`** — React Frontend Project: Modern React 19 + Vite SPA converted from `CE1` (`src/`, `vite.config.js`, `eslint.config.js`), proxying `/api` to `http://localhost:5000` in development and compiled to `FE/dist/` for production.
 
 ---
 
@@ -291,7 +299,10 @@ prep-loop/
 │       ├── landing-hero.png
 │       ├── questions-sm2.png
 │       └── schedule-grid.png
-├── backend/
+├── CE1/
+│   ├── frontend/             # Phase 1 / CE1 Vanilla HTML, CSS, & JS SPA + assets
+│   └── backend/              # Storage API source for CE1 standalone evaluation
+├── CE2/
 │   ├── config/
 │   │   └── db.js             # Mongoose connection with DNS bypass & serverless caching
 │   ├── controllers/
@@ -300,7 +311,8 @@ prep-loop/
 │   │   ├── schedulerController.js  # Slot & Booking lifecycle + Feedback
 │   │   └── sheetController.js      # Striver Core CS topics
 │   ├── middleware/
-│   │   └── authMiddleware.js       # JWT Bearer token verification
+│   │   ├── authMiddleware.js       # JWT Bearer token verification
+│   │   └── errorMiddleware.js      # Centralized 404 & error handlers
 │   ├── models/
 │   │   ├── Booking.js        # Peer booking schema
 │   │   ├── Question.js       # SM-2 algorithmic question schema
@@ -309,24 +321,24 @@ prep-loop/
 │   │   └── User.js           # User schema with bcrypt password hashing
 │   ├── routes/
 │   │   ├── authRoutes.js
+│   │   ├── healthRoutes.js
 │   │   ├── questionRoutes.js
 │   │   ├── schedulerRoutes.js
 │   │   └── sheetRoutes.js
+│   ├── utils/
+│   │   └── validators.js     # Request input sanitization & validation helpers
 │   ├── resetDB.js            # Automated database wipe & seeder script
 │   ├── seeder.js             # Seed 32 Core CS sheet topics into Atlas
-│   ├── server.js             # Main Express application & static serving
+│   ├── server.js             # Main Express application & static serving (FE/dist)
 │   └── testSuite.js          # Automated end-to-end test & verification suite
-├── frontend/
-│   ├── api.js                # Centralized REST API client (JWT & endpoint wrapper)
-│   ├── app.js                # Reactive UI controller & event handlers
-│   ├── cs_sheets_data.js     # Static Core CS questions metadata
-│   ├── index.html            # Semantic HTML5 single-page application
-│   ├── scheduler.js          # Pure time-overlap math & scheduling rules
-│   ├── sm2.js                # SuperMemo SM-2 spaced repetition mathematical engine
-│   ├── storage.js            # In-memory session store & theme persistence
-│   └── style.css             # Vanilla CSS design system, typography, & dark mode
+├── FE/
+│   ├── src/                  # React 19 components, contexts, data, & utilities (sm2, scheduler, api)
+│   ├── eslint.config.js      # ESLint configuration
+│   ├── index.html            # Vite HTML entry point
+│   ├── package.json          # React 19, Vite, R3F/Three.js, & GSAP dependencies
+│   └── vite.config.js        # Vite dev proxy (/api -> http://localhost:5000) & build config
 ├── package.json              # Monorepo dependencies & npm scripts
-├── vercel.json               # Serverless rewrites (/api -> api/index.js, / -> frontend)
+├── vercel.json               # Serverless rewrites (/api -> api/index.js, / -> FE/dist/index.html)
 └── README.md                 # Complete project documentation
 ```
 
