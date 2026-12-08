@@ -1,37 +1,30 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useApp } from '../context/AppContext';
+import ReviewCalendar from './ReviewCalendar';
 import PrepWalkthrough from './PrepWalkthrough';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const HeroScene3D = lazy(() => import('./Three/HeroScene3D'));
-
-const HERO_TELEMETRY_NODES = [
-  { id: 'dsa', label: 'DSA Sheets', meta: 'Striver Patterns', accent: 'teal' },
-  { id: 'sm2', label: 'SM-2 Loop', meta: 'EF ≥ 1.3 Intervals', accent: 'amber' },
-  { id: 'csCore', label: 'CS Core', meta: 'OS · DBMS · CN', accent: 'slate' },
-  { id: 'mocks', label: 'Peer Mocks', meta: 'Conflict-Free Grid', accent: 'teal' }
-];
-
-const HORIZON_PREVIEW_BARS = [
-  { day: 'Today', count: 4, height: '72%', isToday: true },
-  { day: 'Tue', count: 2, height: '40%', isToday: false },
-  { day: 'Wed', count: 6, height: '94%', isToday: false },
-  { day: 'Thu', count: 3, height: '56%', isToday: false },
-  { day: 'Fri', count: 2, height: '38%', isToday: false },
-  { day: 'Sat', count: 5, height: '80%', isToday: false },
-  { day: 'Sun', count: 3, height: '52%', isToday: false }
-];
-
-const GFG_HEATMAP_LEVELS = [1, 2, 1, 3, 2, 4, 3];
 
 const RUBRIC_PREVIEW_METRICS = [
   { id: 'communication', label: 'Communication', score: 4, max: 5 },
   { id: 'problem-solving', label: 'Problem Solving', score: 5, max: 5 },
   { id: 'code-quality', label: 'Code Quality', score: 4, max: 5 }
 ];
+
+const PRACTICE_WEEK = [
+  { platform: 'LeetCode', counts: [0, 1, 2, 0, 1, 3, 2] },
+  { platform: 'GFG', counts: [1, 0, 1, 2, 0, 1, 2] }
+];
+const recallCurve = 'M8 12 Q14 48 40 57 V12 Q93 42 232 52 V12';
+
+function illustrationTimeline(trigger) {
+  return gsap.timeline({
+    defaults: { ease: 'power1.out' },
+    scrollTrigger: { trigger, start: 'top 95%', end: 'center 43%', scrub: 0.45 }
+  });
+}
 
 export default function LandingPage() {
   const {
@@ -45,10 +38,30 @@ export default function LandingPage() {
   } = useApp();
 
   const landingRef = useRef(null);
-  const [selectedSkillId, setSelectedSkillId] = useState(null);
-  const activeSkillNode =
-    HERO_TELEMETRY_NODES.find((item) => item.id === selectedSkillId) || null;
-
+  const featuresRef = useRef(null);
+  const [diagramsPaused, setDiagramsPaused] = useState(false);
+  useEffect(() => {
+    const diagrams = featuresRef.current.querySelectorAll('.feature-illustration');
+    const visible = new Set();
+    const sync = () => {
+      for (const diagram of diagrams) {
+        diagram.classList.toggle('in-view', visible.has(diagram) && !document.hidden);
+      }
+    };
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      sync();
+    });
+    diagrams.forEach(diagram => observer.observe(diagram));
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, []);
   useEffect(() => {
     const mm = gsap.matchMedia();
 
@@ -154,127 +167,22 @@ export default function LandingPage() {
           }
         });
 
-        const conflictIllus = landingRef.current?.querySelector('.feature-illustration.is-conflict');
-        if (conflictIllus) {
-          const conflictTl = gsap.timeline({
-            defaults: { ease: 'power2.out' },
-            scrollTrigger: {
-              trigger: conflictIllus,
-              start: 'top 88%',
-              once: true
-            }
-          });
-
-          conflictTl
-            .from(conflictIllus.querySelectorAll('.conflict-slot-bar'), {
-              scaleX: 0.25,
-              opacity: 0,
-              transformOrigin: 'left center',
-              duration: 0.36,
-              stagger: 0.1,
-              clearProps: 'transform,opacity'
-            })
-            .from(
-              conflictIllus.querySelector('.conflict-overlap-zone'),
-              {
-                opacity: 0,
-                duration: 0.26,
-                clearProps: 'opacity'
-              },
-              '-=0.12'
-            )
-            .from(
-              conflictIllus.querySelectorAll('.conflict-bracket-grid, .conflict-overlap-callout'),
-              {
-                y: 5,
-                opacity: 0,
-                duration: 0.26,
-                stagger: 0.05,
-                clearProps: 'transform,opacity'
-              },
-              '-=0.18'
-            );
-        }
-
-        const rubricIllus = landingRef.current?.querySelector('.feature-illustration.is-rubric');
-        if (rubricIllus) {
-          const rubricTl = gsap.timeline({
-            defaults: { ease: 'power2.out' },
-            scrollTrigger: {
-              trigger: rubricIllus,
-              start: 'top 88%',
-              once: true
-            }
-          });
-
-          rubricTl
-            .from(rubricIllus.querySelectorAll('.rubric-meter-fill'), {
-              scaleX: 0,
-              transformOrigin: 'left center',
-              duration: 0.42,
-              stagger: 0.09,
-              clearProps: 'transform'
-            })
-            .from(
-              rubricIllus.querySelectorAll('.rubric-score'),
-              {
-                opacity: 0,
-                x: -4,
-                duration: 0.25,
-                stagger: 0.09,
-                clearProps: 'transform,opacity'
-              },
-              0.1
-            );
-        }
-
-        gsap.from('.landing-cta-banner', {
-          y: 24,
-          opacity: 0,
-          duration: 0.6,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '.landing-cta-banner',
-            start: 'top 86%',
-            once: true
-          }
+        gsap.fromTo('.landing-reading-progress', { scaleX: 0 }, {
+          scaleX: 1, ease: 'none',
+          scrollTrigger: { trigger: landingRef.current, start: 'top top', end: 'bottom bottom', scrub: true }
         });
-      }, landingRef);
 
-      return () => ctx.revert();
-    });
-
-    // Desktop-only scroll-driven perspective settle on dedicated inner wrapper
-    mm.add('(min-width: 961px) and (prefers-reduced-motion: no-preference)', () => {
-      const ctx = gsap.context(() => {
-        gsap.fromTo(
-          '.hero-showcase-perspective',
-          {
-            rotateY: -8,
-            rotateX: 4.5,
-            rotateZ: 0.6,
-            scale: 0.98,
-            y: 0,
-            transformPerspective: 1200,
-            transformOrigin: 'center center'
-          },
-          {
-            rotateY: 0,
-            rotateX: 0,
-            rotateZ: 0,
-            scale: 1,
-            y: -10,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: '.landing-screen',
-              start: 'top top',
-              end: '+=320',
-              scrub: 0.75,
-              invalidateOnRefresh: true
-            }
-          }
-        );
+        gsap.utils.toArray('.walkthrough-step-top').forEach(el => {
+          illustrationTimeline(el).from(el, { x: -12, opacity: 0.65 });
+        });
+        gsap.from('.cta-banner-inner', {
+          y: 20, opacity: 0.75,
+          scrollTrigger: { trigger: '.landing-cta-banner', start: 'top 95%', end: 'clamp(center 70%)', scrub: 0.4 }
+        });
+        gsap.from('.footer-brand, .footer-col', {
+          y: 12, stagger: 0.12,
+          scrollTrigger: { trigger: '.landing-footer', start: 'top bottom', end: 'bottom bottom', scrub: 0.35 }
+        });
       }, landingRef);
 
       return () => ctx.revert();
@@ -282,10 +190,6 @@ export default function LandingPage() {
 
     return () => mm.revert();
   }, []);
-
-  const handlePillClick = (node) => {
-    setSelectedSkillId((prev) => (prev === node.id ? null : node.id));
-  };
 
   return (
     <div
@@ -295,6 +199,7 @@ export default function LandingPage() {
     >
       {/* Landing Navigation */}
       <header className="landing-nav">
+        <div className="landing-reading-progress" aria-hidden="true" />
         <div className="landing-nav-inner">
           <a
             className="brand"
@@ -427,191 +332,19 @@ export default function LandingPage() {
             </div>
           </div>
 
-          {/* Dark Glassmorphic Dashboard Preview Card with Compact Ambient 3D Emblem */}
-          <div className="hero-showcase-wrapper">
-            <div className="hero-showcase-perspective">
-              <div className="showcase-card">
-              <div className="showcase-header">
-                <div className="showcase-dots">
-                  <span className="dot red"></span>
-                  <span className="dot yellow"></span>
-                  <span className="dot green"></span>
-                </div>
-                <div className="showcase-title-bar">preploop.app/dashboard</div>
-                <span className="showcase-status-badge">
-                  {activeSkillNode ? `● ${activeSkillNode.label}` : '● SM-2 Active'}
-                </span>
-              </div>
-
-              {/* Blended Loop Emblem + Retention Telemetry Band */}
-              <div className="showcase-loop-band">
-                <div className="showcase-loop-summary">
-                  <span className="eyebrow">Retention Engine</span>
-                  <h3>Active Prep Loop</h3>
-                  <div className="loop-kpi-row">
-                    <div className="loop-kpi">
-                      <strong>2.68</strong>
-                      <span>Avg EF</span>
-                    </div>
-                    <div className="loop-kpi">
-                      <strong>94%</strong>
-                      <span>Recall</span>
-                    </div>
-                    <div className="loop-kpi">
-                      <strong>14d</strong>
-                      <span>Streak</span>
-                    </div>
-                  </div>
-                  <div className="loop-focus-pills" role="group" aria-label="Loop modules">
-                    {HERO_TELEMETRY_NODES.map((item) => {
-                      const isSelected = selectedSkillId === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          aria-pressed={isSelected}
-                          onClick={() => handlePillClick(item)}
-                          className={`loop-focus-pill is-${item.accent} ${
-                            isSelected ? 'is-active' : ''
-                          }`}
-                          title={item.meta}
-                        >
-                          {item.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="hero-3d-emblem" aria-label="Compact 3D Prep Loop emblem">
-                  <div className="hero-3d-emblem-glow" aria-hidden="true" />
-                  <Suspense
-                    fallback={
-                      <div
-                        className="hero-3d-skeleton"
-                        role="status"
-                        aria-live="polite"
-                        aria-label="Loading 3D Prep Loop emblem"
-                      >
-                        <span className="hero-3d-skeleton-mark" aria-hidden="true">∞</span>
-                        <strong>{activeSkillNode ? activeSkillNode.label : 'Prep Loop'}</strong>
-                        <span>Loading 3D loop...</span>
-                      </div>
-                    }
-                  >
-                    <HeroScene3D
-                      selectedSkillId={selectedSkillId}
-                      onSkillSelect={setSelectedSkillId}
-                    />
-                  </Suspense>
-                </div>
-              </div>
-
-              {/* Dashboard Preview Widgets */}
-              <div className="showcase-grid">
-                {/* 7-Day Review Horizon Preview */}
-                <div
-                  className={`showcase-widget ${
-                    activeSkillNode?.id === 'sm2' ? 'is-focused-widget' : ''
-                  }`}
-                >
-                  <div className="widget-head">
-                    <div>
-                      <span className="eyebrow">Spaced Repetition</span>
-                      <h4>7-Day Review Horizon</h4>
-                    </div>
-                    <span className="widget-pill">4 due today</span>
-                  </div>
-                  <div className="mock-bars" aria-label="7-day SM-2 review forecast">
-                    {HORIZON_PREVIEW_BARS.map((bar) => (
-                      <div
-                        key={bar.day}
-                        className={`mock-bar-col ${bar.isToday ? 'is-today' : ''}`}
-                      >
-                        <em className="mock-bar-count">{bar.count}</em>
-                        <div className="mock-bar-track">
-                          <div
-                            className={`mock-bar ${bar.isToday ? 'is-today' : ''}`}
-                            style={{ height: bar.height }}
-                          />
-                        </div>
-                        <span>{bar.day}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Live LeetCode & GFG Mini-Widgets */}
-                <div
-                  className={`mock-platform-row ${
-                    activeSkillNode?.id === 'dsa' ? 'is-focused-row' : ''
-                  }`}
-                >
-                  <div className="mock-platform-item">
-                    <div className="platform-logo leet">LC</div>
-                    <div className="platform-meta">
-                      <div className="platform-meta-top">
-                        <strong>348 Solved</strong>
-                        <span className="platform-pill-badge">Top 8.4%</span>
-                      </div>
-                      <span>E 112 · M 184 · H 52</span>
-                      <div className="mini-difficulty-bar" aria-hidden="true">
-                        <span style={{ width: '32%', background: 'var(--teal)' }} />
-                        <span style={{ width: '53%', background: 'var(--amber)' }} />
-                        <span style={{ width: '15%', background: 'var(--red)' }} />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mock-platform-item">
-                    <div className="platform-logo gfg">GFG</div>
-                    <div className="platform-meta">
-                      <div className="platform-meta-top">
-                        <strong>1,420 Score</strong>
-                        <span className="platform-pill-badge gfg">Live Sync</span>
-                      </div>
-                      <span>14d Streak · 52-Wk Grid</span>
-                      <div className="mini-heatmap-strip" aria-hidden="true">
-                        {GFG_HEATMAP_LEVELS.map((lvl, idx) => (
-                          <span key={idx} className={`heat-cell lvl-${lvl}`} />
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* CS Core & Next Peer Mock Micro-Footer */}
-                <div className="showcase-mini-footer">
-                  <div
-                    className={`mini-footer-chip is-cs-core ${
-                      activeSkillNode?.id === 'csCore' ? 'is-active' : ''
-                    }`}
-                  >
-                    <span className="chip-dot slate" />
-                    <span>CS Core: <strong>OS 83%</strong> · DBMS 70%</span>
-                  </div>
-                  <div
-                    className={`mini-footer-chip is-mocks ${
-                      activeSkillNode?.id === 'mocks' ? 'is-active' : ''
-                    }`}
-                  >
-                    <span className="chip-dot teal" />
-                    <span>Mock Slot: <strong>Wed 7:00 PM</strong></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            </div>
-          </div>
+          <ReviewCalendar />
         </section>
       </div>
 
       {/* Key Features Section */}
-      <section id="features" className="landing-section">
+      <section id="features" className="landing-section" ref={featuresRef} data-paused={diagramsPaused}>
         <div className="section-header-center features-header">
           <p className="eyebrow">Core Capabilities</p>
           <h2>Engineered for High-Stakes Technical Interviews</h2>
           <p className="section-lead">Everything you need to systematically retain algorithmic patterns and practice with engineering peers.</p>
+          <button type="button" className="feature-motion-control" onClick={() => setDiagramsPaused(value => !value)}>
+            {diagramsPaused ? 'Play animations' : 'Pause animations'}
+          </button>
         </div>
 
         <div className="features-grid">
@@ -619,6 +352,16 @@ export default function LandingPage() {
             <div className="feature-icon-bubble teal">🧠</div>
             <h3>SM-2 Spaced Repetition Queue</h3>
             <p>Conquer the forgetting curve. Questions adaptively adjust Ease Factors (EF &ge; 1.3) and review intervals (1d &rarr; 6d &rarr; expanded) based on solving speed and accuracy.</p>
+            <div className="feature-illustration is-retention">
+              <div className="illustration-head"><span className="illustration-eyebrow">Recall between reviews</span></div>
+              <svg viewBox="0 0 240 74" role="img" aria-label="Illustrative recall curve rising after reviews on days 1 and 7">
+                <path className="retention-grid" d="M8 12H232 M8 36H232 M8 60H232" />
+                <path className="retention-trace" d={recallCurve} />
+                {[8, 40, 232].map(x => <circle key={x} className="retention-point" cx={x} cy="12" r="3.7" />)}
+                <path className="recall-cursor" d={recallCurve} pathLength="1" aria-hidden="true" />
+              </svg>
+              <div className="retention-intervals"><span>1st gap · 1d</span><span>2nd gap · 6d</span></div>
+            </div>
             <div className="feature-tag">Adaptive Algorithm</div>
           </div>
 
@@ -677,6 +420,21 @@ export default function LandingPage() {
             <div className="feature-icon-bubble amber">⚡</div>
             <h3>Live LeetCode & GFG Progress</h3>
             <p>Connect your public handles to display live accepted problem breakdowns and active 52-week contribution calendar heatmaps directly on your dashboard.</p>
+            <div className="feature-illustration is-practice">
+              <div className="illustration-head"><span className="illustration-eyebrow">Sample practice week</span></div>
+              <div className="practice-week">
+                <span aria-hidden="true" />
+                {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, i) => <span key={i} className="practice-heading">{day}</span>)}
+                {PRACTICE_WEEK.map(({ platform, counts }) => (
+                  <div className="practice-row" key={platform}>
+                    <strong>{platform}</strong>
+                    {counts.map((count, i) => (
+                      <span className="practice-day" style={{ '--weekday': i }} data-count={count} key={i}>{count}</span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
             <div className="feature-tag">Live REST Integration</div>
           </div>
 
