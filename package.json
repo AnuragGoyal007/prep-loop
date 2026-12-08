@@ -3,13 +3,13 @@
   "version": "2.0.0",
   "private": true,
   "scripts": {
-    "start": "node backend/server.js",
-    "dev": "node --watch backend/server.js",
-    "build": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('frontend/node_modules/.bin/vite'))cp.execSync('npm --prefix frontend install --include=dev --no-audit --no-fund',{stdio:'inherit'});cp.execSync('npm --prefix frontend run build',{stdio:'inherit'})\"",
-    "client:dev": "npm --prefix frontend run dev",
-    "seed": "node backend/seeder.js",
-    "reset-db": "node backend/resetDB.js",
-    "test:audit": "node backend/testSuite.js"
+    "start": "node CE2/server.js",
+    "dev": "node --watch CE2/server.js",
+    "build": "node -e \"const fs=require('fs'),cp=require('child_process');if(!fs.existsSync('FE/node_modules/.bin/vite'))cp.execSync('npm --prefix FE install --include=dev --no-audit --no-fund',{stdio:'inherit'});cp.execSync('npm --prefix FE run build',{stdio:'inherit'})\"",
+    "client:dev": "npm --prefix FE run dev",
+    "seed": "node CE2/seeder.js",
+    "reset-db": "node CE2/resetDB.js",
+    "test:audit": "node CE2/testSuite.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -26,3 +26,16 @@ frontend_vanilla_backup/node_modules/
 frontend/.env.local
 frontend/.env.*.local
 
+# Evaluation Workspace Structure (CE1, CE2, FE)
+CE1/node_modules/
+CE1/frontend/node_modules/
+CE1/backend/node_modules/
+CE1/backend/.env
+CE2/node_modules/
+CE2/.env
+FE/node_modules/
+FE/dist/
+FE/.vite/
+FE/.env.local
+FE/.env.*.local
+
