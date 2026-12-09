@@ -1,4 +1,5 @@
 import { useApp } from '../context/AppContext';
+import BrandMark from './BrandMark';
 
 export default function Navbar() {
   const {
@@ -24,7 +25,7 @@ export default function Navbar() {
           switchTab('dashboard');
         }}
       >
-        <span className="brand-mark">P</span>Prep Loop
+        <BrandMark />Prep Loop
       </a>
 
       <nav className="tabs" aria-label="Main navigation" role="tablist">
