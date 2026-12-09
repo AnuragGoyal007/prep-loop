@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useApp } from '../context/AppContext';
 import ReviewCalendar from './ReviewCalendar';
 import PrepWalkthrough from './PrepWalkthrough';
+import BrandMark from './BrandMark';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -210,7 +211,7 @@ export default function LandingPage() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <span className="brand-mark">P</span>Prep Loop
+            <BrandMark />Prep Loop
           </a>
 
           <nav className="landing-menu" aria-label="Landing navigation">
@@ -537,7 +538,7 @@ export default function LandingPage() {
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             >
-              <span className="brand-mark">P</span>Prep Loop
+              <BrandMark />Prep Loop
             </a>
             <p>Interview preparation tracker and mock interview scheduler.</p>
             <span className="footer-badge">BEE Course Project • Phase 2 React</span>
