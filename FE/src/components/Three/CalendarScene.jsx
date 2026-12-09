@@ -4,6 +4,7 @@ import { RoundedBox, useGLTF } from '@react-three/drei';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { calendarBreakpoints, calendarScrollRange } from '../calendarScroll';
 
 gsap.registerPlugin(ScrollTrigger);
 const ink = '#244332';
@@ -74,7 +75,7 @@ function CardBackLogo() {
   return <primitive object={scene} position={[0, 0, -0.20]} rotation-y={Math.PI} scale={0.62} />;
 }
 
-function CalendarModel({ day, paused }) {
+function CalendarModel({ day, paused, onReady }) {
   const carriage = useRef(null);
   const card = useRef(null);
   const keys = useRef([]);
@@ -90,22 +91,28 @@ function CalendarModel({ day, paused }) {
   }, [prints]);
 
   useLayoutEffect(() => {
-    camera.zoom = Math.min(size.width / 10.8, size.height / 5.9);
-    camera.updateProjectionMatrix();
-    const pose = { elevation: 5.8 };
+    const framing = Math.min(size.width / 10.6, size.height / 5.9);
+    const rest = { angle: 0.36, elevation: 6.2, scale: 1 };
+    const pose = { ...rest };
     const aim = () => {
-      camera.position.set(2.8, pose.elevation, 10.6);
-      camera.lookAt(0, 1, 0);
+      camera.zoom = framing * pose.scale;
+      camera.updateProjectionMatrix();
+      camera.position.set(11 * Math.sin(pose.angle), pose.elevation, 11 * Math.cos(pose.angle));
+      camera.lookAt(0, 1.05, 0);
       invalidate();
     };
     aim();
     const mm = gsap.matchMedia();
-    mm.add('(min-width: 961px) and (prefers-reduced-motion: no-preference)', () => {
-      gsap.to(pose, {
-        elevation: 10, ease: 'none', onUpdate: aim,
-        scrollTrigger: { trigger: gl.domElement.closest('.landing-hero-band'), start: 'top top', end: 'bottom top', scrub: 0.45 }
+    mm.add(calendarBreakpoints, ({ conditions }) => {
+      if (!conditions.motion) return;
+      const stage = gl.domElement.closest('.review-calendar-stage');
+      const sweep = gsap.timeline({
+        defaults: { ease: 'sine.inOut' }, onUpdate: aim,
+        scrollTrigger: { ...calendarScrollRange(stage, conditions.wide), scrub: 0.35 }
       });
-      return () => { pose.elevation = 5.8; aim(); };
+      sweep.to(pose, { angle: 0.04, elevation: 4.1, scale: 1.02 })
+        .to(pose, { angle: -0.42, elevation: 9.5, scale: 0.98 });
+      return () => { Object.assign(pose, rest); aim(); };
     });
     return () => mm.revert();
   }, [camera, size.width, size.height, gl, invalidate]);
@@ -187,7 +194,7 @@ function CalendarModel({ day, paused }) {
           <Block size={[3.60, 1.68, 0.12]} at={[0.025, -0.025, -0.09]} color="#4d6551" />
           <Suspense fallback={null}><CardBackLogo /></Suspense>
           <Block size={[3.56, 1.6, 0.055]} at={[0, 0, 0]} color="#f3e8c9" radius={0.022} />
-          <mesh position-z={0.03}>
+          <mesh position-z={0.03} onAfterRender={onReady}>
             <planeGeometry args={[3.51, 1.55]} />
             <meshBasicMaterial map={prints.question} toneMapped={false} />
           </mesh>
@@ -198,11 +205,11 @@ function CalendarModel({ day, paused }) {
   );
 }
 
-export default function CalendarScene({ day, paused, fallback }) {
+export default function CalendarScene({ day, paused, fallback, onReady }) {
   return (
     <Canvas orthographic shadows frameloop="demand" dpr={[1, 1.6]} fallback={fallback}
       gl={{ antialias: true, alpha: true }} camera={{ near: 0.1, far: 80 }}>
-      <CalendarModel day={day} paused={paused} />
+      <CalendarModel day={day} paused={paused} onReady={onReady} />
     </Canvas>
   );
 }

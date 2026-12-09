@@ -709,10 +709,9 @@ export default function PrepWalkthrough() {
       aria-labelledby="walkthrough-heading"
     >
       <div className="section-header-center walkthrough-header">
-        <p className="eyebrow">Workflow</p>
-        <h2 id="walkthrough-heading">How Prep Loop Powers Your Prep</h2>
+        <h2 id="walkthrough-heading">Try a practice session.</h2>
         <p className="section-lead">
-          Scroll through the loop or try the interactive SM-2 review and peer booking demos directly below.
+          Log an attempt, check its next review date, then try booking a mock interview.
         </p>
       </div>
 

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { animate, stagger } from 'animejs';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useApp } from '../context/AppContext';
 import ReviewCalendar from './ReviewCalendar';
 import PrepWalkthrough from './PrepWalkthrough';
 import BrandMark from './BrandMark';
+import './landing-editorial.css';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -67,107 +69,15 @@ export default function LandingPage() {
     const mm = gsap.matchMedia();
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const entrance = animate(landingRef.current.querySelectorAll('.hero-title-line, .hero-subtitle, .hero-cta-group'), {
+        translateY: [16, 0], opacity: [0, 1], duration: 520, delay: stagger(70), ease: 'outCubic'
+      });
       const ctx = gsap.context(() => {
-        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-
-        heroTl
-          .from('.hero-badge', {
-            y: 16,
-            opacity: 0,
-            duration: 0.45,
-            clearProps: 'transform,opacity'
-          })
-          .from(
-            '.hero-title',
-            {
-              y: 24,
-              opacity: 0,
-              duration: 0.55,
-              clearProps: 'transform,opacity'
-            },
-            '-=0.28'
-          )
-          .from(
-            '.hero-subtitle',
-            {
-              y: 18,
-              opacity: 0,
-              duration: 0.5,
-              clearProps: 'transform,opacity'
-            },
-            '-=0.35'
-          )
-          .from(
-            '.hero-cta-group',
-            {
-              y: 14,
-              opacity: 0,
-              duration: 0.45,
-              clearProps: 'transform,opacity'
-            },
-            '-=0.32'
-          )
-          .from(
-            '.hero-metrics-pills .metric-pill',
-            {
-              y: 16,
-              opacity: 0,
-              duration: 0.45,
-              stagger: 0.06,
-              clearProps: 'transform,opacity'
-            },
-            '-=0.28'
-          )
-          .from(
-            '.hero-showcase-wrapper',
-            {
-              y: 26,
-              opacity: 0,
-              duration: 0.65,
-              clearProps: 'transform,opacity'
-            },
-            0.12
-          );
-
-        gsap.to('.hero-ambient-glow', {
-          y: 70,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: '.landing-hero-band',
-            start: 'top top',
-            end: 'bottom top',
-            scrub: 0.6
-          }
-        });
-
-        gsap.from('.features-header', {
-          y: 26,
-          opacity: 0,
-          duration: 0.6,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '#features',
-            start: 'top 82%',
-            once: true
-          }
-        });
-
-        gsap.from('.feature-card', {
-          y: 34,
-          opacity: 0,
-          scale: 0.97,
-          duration: 0.6,
-          stagger: 0.1,
-          ease: 'power3.out',
-          clearProps: 'transform,opacity',
-          scrollTrigger: {
-            trigger: '.features-grid',
-            start: 'top 82%',
-            once: true
-          }
-        });
-
+        for (const row of featuresRef.current.querySelectorAll('.feature-card')) {
+          illustrationTimeline(row).from(row.querySelector('.feature-illustration'), {
+            rotationX: -14, y: 22, transformOrigin: 'center bottom', ease: 'none'
+          });
+        }
         gsap.fromTo('.landing-reading-progress', { scaleX: 0 }, {
           scaleX: 1, ease: 'none',
           scrollTrigger: { trigger: landingRef.current, start: 'top top', end: 'bottom bottom', scrub: true }
@@ -186,7 +96,10 @@ export default function LandingPage() {
         });
       }, landingRef);
 
-      return () => ctx.revert();
+      return () => {
+        entrance.revert();
+        ctx.revert();
+      };
     });
 
     return () => mm.revert();
@@ -208,7 +121,7 @@ export default function LandingPage() {
             aria-label="Prep Loop home"
             onClick={(e) => {
               e.preventDefault();
-              window.scrollTo({ top: 0, behavior: 'smooth' });
+              window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
             }}
           >
             <BrandMark />Prep Loop
@@ -220,15 +133,6 @@ export default function LandingPage() {
           </nav>
 
           <div className="landing-nav-actions">
-            <div
-              id="landing-backend-pill"
-              className={`backend-status-badge ${backendOnline ? 'online' : 'offline'}`}
-              title="Backend Server Status"
-            >
-              <span className="status-dot"></span>
-              <span className="status-text">{backendOnline ? 'MongoDB Atlas Live' : 'Atlas Offline'}</span>
-            </div>
-
             <button
               id="landing-theme-toggle"
               className="theme-toggle"
@@ -237,7 +141,7 @@ export default function LandingPage() {
               title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               onClick={toggleTheme}
             >
-              <span className="landing-theme-icon" aria-hidden="true">{theme === 'dark' ? '☀️' : '🌙'}</span>
+              <span className="landing-theme-icon" aria-hidden="true">{theme === 'dark' ? '☼' : '◐'}</span>
             </button>
 
             {currentUser ? (
@@ -251,7 +155,7 @@ export default function LandingPage() {
                     switchTab('dashboard');
                   }}
                 >
-                  Go to Dashboard ({currentUser.name || 'My Account'}) &rarr;
+                  Dashboard &rarr;
                 </button>
               </div>
             ) : (
@@ -268,7 +172,7 @@ export default function LandingPage() {
                   className="button landing-btn landing-primary-btn"
                   onClick={() => openAuth('signup')}
                 >
-                  Get Started
+                  Sign up
                 </button>
               </div>
             )}
@@ -276,22 +180,14 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero Section with Dark Glassmorphic Dashboard Preview & Compact 3D Loop Emblem */}
       <div className="landing-hero-band">
-        <div className="hero-ambient-glow" aria-hidden="true" />
-        <section className="landing-hero">
+        <section className="landing-hero" aria-labelledby="prep-headline">
           <div className="landing-hero-content">
-            <div className="hero-badge">
-              <span className="hero-badge-dot"></span>
-              <span>Intelligent Interview Preparation</span>
-            </div>
-            <h1 className="hero-title">
-              Break the forgetting loop.<br />
-              <span className="hero-highlight">Master DSA & Peer Mocks.</span>
+            <h1 className="hero-title" id="prep-headline">
+              <span className="hero-title-line">Practice.</span>{' '}
+              <em className="hero-title-line">Revisit.</em>
             </h1>
-            <p className="hero-subtitle">
-              An engineering-grade interview workspace combining the <strong>SM-2 Spaced Repetition algorithm</strong>, conflict-free <strong>peer mock scheduling</strong>, and live <strong>LeetCode & GeeksforGeeks</strong> progress tracking.
-            </p>
+            <p className="hero-subtitle">Log an interview question today. Prep Loop schedules your next review and helps you find a peer to practise with.</p>
 
             <div className="hero-cta-group">
               {currentUser ? (
@@ -312,25 +208,19 @@ export default function LandingPage() {
                     className="button hero-cta-btn hero-primary"
                     onClick={() => openAuth('signup')}
                   >
-                    Get Started Free &rarr;
+                    Start my prep &rarr;
                   </button>
                   <button
                     type="button"
                     className="button hero-cta-btn hero-secondary"
                     onClick={() => openAuth('login')}
                   >
-                    Sign In to Account
+                    Sign in
                   </button>
                 </>
               )}
             </div>
 
-            <div className="hero-metrics-pills">
-              <div className="metric-pill"><span className="pill-icon">🧠</span> <strong>SM-2 Algorithm</strong> <span>Adaptive Intervals</span></div>
-              <div className="metric-pill"><span className="pill-icon">🤝</span> <strong>Peer Mocks</strong> <span>Conflict-Free Grid</span></div>
-              <div className="metric-pill"><span className="pill-icon">⚡</span> <strong>Live Sync</strong> <span>LeetCode & GFG</span></div>
-              <div className="metric-pill"><span className="pill-icon">🔒</span> <strong>Cloud + Local</strong> <span>Atlas Synced</span></div>
-            </div>
           </div>
 
           <ReviewCalendar />
@@ -340,9 +230,8 @@ export default function LandingPage() {
       {/* Key Features Section */}
       <section id="features" className="landing-section" ref={featuresRef} data-paused={diagramsPaused}>
         <div className="section-header-center features-header">
-          <p className="eyebrow">Core Capabilities</p>
-          <h2>Engineered for High-Stakes Technical Interviews</h2>
-          <p className="section-lead">Everything you need to systematically retain algorithmic patterns and practice with engineering peers.</p>
+          <h2>Inside a <br />prep week.</h2>
+          <p className="section-lead">Four ways to keep track of what you remember and where you need practice.</p>
           <button type="button" className="feature-motion-control" onClick={() => setDiagramsPaused(value => !value)}>
             {diagramsPaused ? 'Play animations' : 'Pause animations'}
           </button>
@@ -350,9 +239,8 @@ export default function LandingPage() {
 
         <div className="features-grid">
           <div className="feature-card">
-            <div className="feature-icon-bubble teal">🧠</div>
-            <h3>SM-2 Spaced Repetition Queue</h3>
-            <p>Conquer the forgetting curve. Questions adaptively adjust Ease Factors (EF &ge; 1.3) and review intervals (1d &rarr; 6d &rarr; expanded) based on solving speed and accuracy.</p>
+            <h3>When to review</h3>
+            <p>Miss a question and it comes back sooner. Solve it again and SM-2 stretches the interval.</p>
             <div className="feature-illustration is-retention">
               <div className="illustration-head"><span className="illustration-eyebrow">Recall between reviews</span></div>
               <svg viewBox="0 0 240 74" role="img" aria-label="Illustrative recall curve rising after reviews on days 1 and 7">
@@ -363,13 +251,11 @@ export default function LandingPage() {
               </svg>
               <div className="retention-intervals"><span>1st gap · 1d</span><span>2nd gap · 6d</span></div>
             </div>
-            <div className="feature-tag">Adaptive Algorithm</div>
           </div>
 
           <div className="feature-card">
-            <div className="feature-icon-bubble slate">🤝</div>
-            <h3>Conflict-Free Peer Mocks</h3>
-            <p>Coordinate 1-on-1 mock interviews on a weekly 7-day availability grid. Mathematical interval checking prevents double-bookings, self-bookings, and schedule collisions.</p>
+            <h3>When to meet</h3>
+            <p>Compare weekly availability with a peer. Overlapping slots are flagged before you book.</p>
 
             <div
               className="feature-illustration is-conflict"
@@ -414,13 +300,11 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="feature-tag">Interval Overlap Protection</div>
           </div>
 
           <div className="feature-card">
-            <div className="feature-icon-bubble amber">⚡</div>
-            <h3>Live LeetCode & GFG Progress</h3>
-            <p>Connect your public handles to display live accepted problem breakdowns and active 52-week contribution calendar heatmaps directly on your dashboard.</p>
+            <h3>Where you practised</h3>
+            <p>Connect your LeetCode and GeeksforGeeks handles to see solved problems and practice history together.</p>
             <div className="feature-illustration is-practice">
               <div className="illustration-head"><span className="illustration-eyebrow">Sample practice week</span></div>
               <div className="practice-week">
@@ -436,13 +320,11 @@ export default function LandingPage() {
                 ))}
               </div>
             </div>
-            <div className="feature-tag">Live REST Integration</div>
           </div>
 
           <div className="feature-card">
-            <div className="feature-icon-bubble purple">📝</div>
-            <h3>Structured Evaluation Rubrics</h3>
-            <p>Post-session peer feedback across Communication, Problem Solving, and Code Quality metrics with reflections to track interviewing growth over time.</p>
+            <h3>What to work on</h3>
+            <p>After a mock, compare peer feedback on communication, problem solving, and code quality.</p>
 
             <div
               className="feature-illustration is-rubric"
@@ -479,7 +361,6 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div className="feature-tag">Peer Feedback System</div>
           </div>
         </div>
       </section>
@@ -490,8 +371,8 @@ export default function LandingPage() {
       {/* Bottom Call to Action Banner */}
       <section className="landing-cta-banner">
         <div className="cta-banner-inner">
-          <h2>Ready to revolutionize your interview preparation?</h2>
-          <p>Join engineering peers tracking progress, scheduling mocks, and retaining DSA concepts.</p>
+          <h2>Start with one question.</h2>
+          <p>Record your first attempt and give it a review date.</p>
           <div className="cta-banner-actions">
             {currentUser ? (
               <button
@@ -511,7 +392,7 @@ export default function LandingPage() {
                   className="button hero-cta-btn hero-primary"
                   onClick={() => openAuth('signup')}
                 >
-                  Get Started Free &rarr;
+                  Start my prep &rarr;
                 </button>
                 <button
                   type="button"
@@ -535,13 +416,20 @@ export default function LandingPage() {
               href="#landing-screen"
               onClick={(e) => {
                 e.preventDefault();
-                window.scrollTo({ top: 0, behavior: 'smooth' });
+                window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
               }}
             >
               <BrandMark />Prep Loop
             </a>
             <p>Interview preparation tracker and mock interview scheduler.</p>
-            <span className="footer-badge">BEE Course Project • Phase 2 React</span>
+            <div
+              id="landing-backend-pill"
+              className={`backend-status-badge ${backendOnline ? 'online' : 'offline'}`}
+              title="Backend Server Status"
+            >
+              <span className="status-dot"></span>
+              <span className="status-text">{backendOnline ? 'MongoDB Atlas Live' : 'Atlas Offline'}</span>
+            </div>
           </div>
           <div className="footer-links">
             <div className="footer-col">
