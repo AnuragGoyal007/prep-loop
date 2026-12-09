@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
-import { RoundedBox } from '@react-three/drei';
+import { RoundedBox, useGLTF } from '@react-three/drei';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -67,6 +67,11 @@ function Block({ size, at, color, radius = 0.04, metalness = 0 }) {
       <meshStandardMaterial color={color} metalness={metalness} roughness={0.65} />
     </RoundedBox>
   );
+}
+
+function CardBackLogo() {
+  const { scene } = useGLTF('/prep-loop.glb');
+  return <primitive object={scene} position={[0, 0, -0.20]} rotation-y={Math.PI} scale={0.62} />;
 }
 
 function CalendarModel({ day, paused }) {
@@ -180,6 +185,7 @@ function CalendarModel({ day, paused }) {
         <Block size={[0.58, 0.06, 0.14]} at={[0, 0.51, 0.01]} color={brass} />
         <group ref={card} position={[0, 1.38, -0.64]} rotation={[-0.17, 0, -0.03]}>
           <Block size={[3.60, 1.68, 0.12]} at={[0.025, -0.025, -0.09]} color="#4d6551" />
+          <Suspense fallback={null}><CardBackLogo /></Suspense>
           <Block size={[3.56, 1.6, 0.055]} at={[0, 0, 0]} color="#f3e8c9" radius={0.022} />
           <mesh position-z={0.03}>
             <planeGeometry args={[3.51, 1.55]} />
