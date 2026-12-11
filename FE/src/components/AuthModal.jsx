@@ -37,6 +37,7 @@ export default function AuthModal() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const googleBtnSlotRef = useRef(null);
+  const googleCredentialHandlerRef = useRef(null);
 
   // Sync Google pending auth if present
   useEffect(() => {
@@ -56,7 +57,7 @@ export default function AuthModal() {
     try {
       window.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
-        callback: handleGoogleCredentialResponse,
+        callback: (response) => googleCredentialHandlerRef.current?.(response),
         auto_select: false
       });
 
@@ -107,6 +108,10 @@ export default function AuthModal() {
       googleId: payload.sub || ''
     });
   }
+
+  useEffect(() => {
+    googleCredentialHandlerRef.current = handleGoogleCredentialResponse;
+  });
 
   async function processGoogleUser(googleData) {
     const cleanEmail = String(googleData.email || '').trim().toLowerCase();
